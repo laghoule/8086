@@ -170,67 +170,10 @@ the CPU: state, segmentation, decoding, flags, control flow, strings,
 interrupts, and verification. Each chapter connects a small experiment to the
 source and its tests.
 
-## Layout
-
-```text
-.github/
-  workflows/
-    ci.yml
-build.zig
-build.zig.zon
-ARCHITECTURE.md
-DECISIONS.md
-README.md
-CONTRIBUTING.md
-AGENTS.md
-src/
-  cpu.zig
-  prefix.zig
-  execute.zig
-  ops_support.zig
-  operand.zig
-  arithmetic.zig
-  bcd.zig
-  shift.zig
-  ops.zig
-  control.zig
-  interrupt.zig
-  data.zig
-  string.zig
-  main.zig
-  test_harness.zig
-  test_coverage.zig
-  tests.zig
-docs/
-  guide/
-    README.md
-    00-getting-started.md
-    01-cpu-state.md
-    02-memory-segmentation.md
-    03-decoding.md
-    04-modrm-addressing.md
-    05-alu-and-flags.md
-    06-control-flow-and-stack.md
-    07-strings-and-rep.md
-    08-interrupts.md
-    09-testing.md
-    10-capstone.md
-  references/
-    README.md
-    Intel_8086_Family_Users_Manual_1979.pdf
-    Intel_8086_8088_Programmers_Reference_1983.pdf
-    Intel_8086_8088_Hardware_Reference_1985.pdf
-    Intel_8086_Data_Sheet_231455-005.pdf
-    Intel_ASM86_Language_Reference_Manual_1985.pdf
-```
-
-`ARCHITECTURE.md` contains the structure diagram and the decode flow.
-`DECISIONS.md` documents the choices for undocumented instructions, undefined
-flags, and interrupts. `CONTRIBUTING.md` covers validation, CI, and releases.
-`AGENTS.md` contains the conventions and invariants for
-AI coding agents. `docs/references/README.md` indexes the historical Intel
-manuals and their sources; implementation comments cite the relevant sections
-and printed page numbers.
+For architecture, deliberate choices, and workflow, see
+[`ARCHITECTURE.md`](ARCHITECTURE.md), [`DECISIONS.md`](DECISIONS.md), and
+[`CONTRIBUTING.md`](CONTRIBUTING.md). Historical manuals are indexed in
+[`docs/references/README.md`](docs/references/README.md).
 
 ## Coverage
 
