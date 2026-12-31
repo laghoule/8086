@@ -138,14 +138,18 @@ The NMI is injected by `Cpu.request_nmi()` and wakes `HLT`.
 | `src/cpu_execute.zig` | main switch and opcode ranges |
 | `src/cpu_ops_support.zig` | groups, shifts, and support operations |
 | `src/cpu_operand.zig` | ModR/M decoding and operand access |
-| `src/cpu_arithmetic.zig` | ALU, BCD, multiply, divide, rotates |
+| `src/cpu_arithmetic.zig` | ALU, multiply, divide |
+| `src/cpu_bcd.zig` | BCD adjustment instructions |
+| `src/cpu_shift.zig` | shifts, rotates, SETMO/SETMOC |
 | `src/cpu_ops.zig` | arithmetic and logic group application |
-| `src/cpu_control.zig` | jumps, calls, returns, flags, interrupts |
+| `src/cpu_control.zig` | jumps, calls, returns, flags |
+| `src/cpu_interrupt.zig` | interrupts, IRET, flag transfers |
 | `src/cpu_data.zig` | moves, stack, segments, LEA/LDS/LES |
 | `src/cpu_string.zig` | string instructions and repetition |
 | `src/main.zig` | monitor and INT 10h handler |
-| `src/cpu_tests*.zig` | table-driven tests by family |
 | `src/cpu_test_harness.zig` | shared test-vector harness |
+| `src/cpu_test_coverage.zig` | shared opcode-coverage helpers |
+| `src/cpu_tests.zig` | test-root aggregator |
 
 ## Monitor loop
 

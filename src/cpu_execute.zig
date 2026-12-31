@@ -4,7 +4,9 @@ const assert = std.debug.assert;
 const cpu = @import("cpu.zig");
 const operand = @import("cpu_operand.zig");
 const arithmetic = @import("cpu_arithmetic.zig");
+const bcd = @import("cpu_bcd.zig");
 const control = @import("cpu_control.zig");
+const interrupts = @import("cpu_interrupt.zig");
 const data = @import("cpu_data.zig");
 const ops = @import("cpu_ops.zig");
 const string = @import("cpu_string.zig");
@@ -31,14 +33,6 @@ fn success() Step {
 
 fn interrupted(vector: u8) Step {
     return .{ .kind = .interrupt, .vector = vector };
-}
-
-fn divide_error(cpu_state: *Cpu, start_ip: u16) Step {
-    assert(cpu_state.memory.len == cpu.memory_bytes);
-    // 8086: divide error pushes the address of the faulting instruction.
-    cpu_state.registers.ip = start_ip;
-    cpu_state.trigger_interrupt(0);
-    return .{ .kind = .interrupt, .vector = 0, .fault = true };
 }
 
 pub fn execute(cpu_state: *Cpu) CpuError!Step {
@@ -75,7 +69,7 @@ fn execute_opcode(
         0xB0...0xBF => execute_b0_bf(cpu_state, opcode),
         0xC0...0xC9 => execute_c0_c9(cpu_state, opcode, prefix),
         0xCA...0xCF => execute_ca_cf(cpu_state, opcode),
-        0xD0...0xDF => execute_d0_df(cpu_state, opcode, prefix, start_ip),
+        0xD0...0xDF => support.execute_d0_df(cpu_state, opcode, prefix, start_ip),
         0xE0...0xE7 => execute_e0_e7(cpu_state, opcode),
         0xE8...0xEF => execute_e8_ef(cpu_state, opcode),
         0xF0...0xFF => execute_f0_ff(cpu_state, opcode, prefix, start_ip),
@@ -218,19 +212,19 @@ fn execute_90_9f(
             return success();
         },
         0x9C => {
-            control.pushf(cpu_state);
+            interrupts.pushf(cpu_state);
             return success();
         },
         0x9D => {
-            control.popf(cpu_state);
+            interrupts.popf(cpu_state);
             return success();
         },
         0x9E => {
-            control.sahf(cpu_state);
+            interrupts.sahf(cpu_state);
             return success();
         },
         0x9F => {
-            control.lahf(cpu_state);
+            interrupts.lahf(cpu_state);
             return success();
         },
         else => return error.IllegalOpcode,
@@ -412,73 +406,22 @@ fn execute_ca_cf(
             return success();
         },
         0xCC => {
-            control.interrupt(cpu_state, 3);
+            interrupts.interrupt(cpu_state, 3);
             return interrupted(3);
         },
         0xCD => {
             const vector = cpu_state.fetch8();
-            control.interrupt(cpu_state, vector);
+            interrupts.interrupt(cpu_state, vector);
             return interrupted(vector);
         },
         0xCE => {
-            if (control.interrupt_if_overflow(cpu_state)) {
+            if (interrupts.interrupt_if_overflow(cpu_state)) {
                 return interrupted(4);
             }
             return success();
         },
         0xCF => {
-            control.iret(cpu_state);
-            return success();
-        },
-        else => return error.IllegalOpcode,
-    }
-}
-
-fn execute_d0_df(
-    cpu_state: *Cpu,
-    opcode: u8,
-    prefix: Prefix,
-    start_ip: u16,
-) CpuError!Step {
-    assert(cpu_state.memory.len == cpu.memory_bytes);
-    switch (opcode) {
-        0xD0...0xD3 => {
-            execute_shift(cpu_state, opcode, prefix);
-            return success();
-        },
-        0xD4 => {
-            const base = cpu_state.fetch8();
-            if (!arithmetic.aam(cpu_state, base)) {
-                return divide_error(cpu_state, start_ip);
-            }
-            return success();
-        },
-        0xD5 => {
-            const base = cpu_state.fetch8();
-            arithmetic.aad(cpu_state, base);
-            return success();
-        },
-        0xD6 => {
-            // 8086: undocumented SALC sets AL to FF when CF is set.
-            cpu_state.set_register8(
-                0,
-                if (cpu_state.flag_get(cpu.flag_carry)) 0xFF else 0x00,
-            );
-            return success();
-        },
-        0xD7 => {
-            const segment = prefix.segment_override orelse cpu_state.registers.ds;
-            data.xlat(cpu_state, segment);
-            return success();
-        },
-        0xD8...0xDF => {
-            // 8086: ESC hands its opcode and operand to an external
-            // coprocessor. There is no coprocessor here, but the ModR/M
-            // operand fetch is still decoded and performed.
-            const modrm = operand.decode_modrm(cpu_state, prefix);
-            if (modrm.is_memory) {
-                _ = cpu_state.read_memory8(modrm.segment, modrm.offset);
-            }
+            interrupts.iret(cpu_state);
             return success();
         },
         else => return error.IllegalOpcode,
@@ -624,7 +567,7 @@ fn execute_f0_ff(
             const bit_width = if (opcode == 0xF6) bit_width_8 else bit_width_16;
             const modrm = operand.decode_modrm(cpu_state, prefix);
             if (!ops.group3(cpu_state, modrm.reg, modrm, bit_width)) {
-                return divide_error(cpu_state, start_ip);
+                return interrupts.divide_error(cpu_state, start_ip);
             }
             return success();
         },
@@ -668,4 +611,74 @@ fn execute_f0_ff(
         },
         else => return error.IllegalOpcode,
     }
+}
+
+const harness = @import("cpu_test_harness.zig");
+const run_vector = harness.run_vector;
+const TestState = harness.TestState;
+const TestVector = harness.TestVector;
+const PortPatch = harness.PortPatch;
+
+test "opcode sweep decodes all 256 bytes without error" {
+    // The original 8086 has no illegal-instruction exception: the aliases
+    // 60-6F, C0/C1, C8/C9 and F1 are all defined by the hardware.
+    // This sweep is a decode-safety check; per-opcode results and flags are
+    // asserted by the dedicated vectors in the other module tests.
+    var raw_opcode: u16 = 0;
+    while (raw_opcode <= 0xFF) : (raw_opcode += 1) {
+        const opcode: u8 = @intCast(raw_opcode);
+        @memset(harness.test_memory[0..], 0);
+        harness.test_memory[0] = opcode;
+        var state = cpu.Cpu.init(harness.test_memory[0..], &harness.test_ports);
+        state.registers.sp = 0x1000;
+
+        const result = state.step();
+        _ = result catch |err| {
+            std.debug.print(
+                "opcode 0x{x:02} returned {s}\n",
+                .{ opcode, @errorName(err) },
+            );
+            return err;
+        };
+    }
+}
+
+test "known answer sums one through ten and stores bytes" {
+    @memset(harness.test_memory[0..], 0);
+    const program = [_]u8{
+        0xB9, 0x0A, 0x00, // MOV CX, 10
+        0x31, 0xC0, // XOR AX, AX
+        0x01, 0xC8, // ADD AX, CX
+        0xE2, 0xFC, // LOOP 0005h
+        0x89, 0x06, 0x00, 0x20, // MOV [2000h], AX
+        0xA2, 0x02, 0x20, // MOV [2002h], AL
+        0x88, 0x26, 0x03, 0x20, // MOV [2003h], AH
+        0xF4, // HLT
+    };
+    const program_address = cpu.Cpu.physical_address(0x1000, 0);
+    const program_index: usize = @intCast(program_address);
+    @memcpy(harness.test_memory[program_index..][0..program.len], program[0..]);
+
+    var state = cpu.Cpu.init(harness.test_memory[0..], &harness.test_ports);
+    state.registers.cs = 0x1000;
+    state.registers.ip = 0x0000;
+    state.registers.sp = 0x1000;
+
+    var step_count: u32 = 0;
+    while (step_count < 100) : (step_count += 1) {
+        const step = try state.step();
+        if (step.kind == .halted) {
+            break;
+        }
+        try std.testing.expectEqual(cpu.StepKind.ok, step.kind);
+    }
+    try std.testing.expect(step_count < 100);
+    try std.testing.expectEqual(@as(u16, 0x0037), state.registers.ax);
+    try std.testing.expectEqual(@as(u16, 0x0000), state.registers.cx);
+    try std.testing.expectEqual(@as(u16, 0x0015), state.registers.ip);
+    try std.testing.expectEqualSlices(
+        u8,
+        &.{ 0x37, 0x00, 0x37, 0x00 },
+        harness.test_memory[0x2000..0x2004],
+    );
 }

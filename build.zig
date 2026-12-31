@@ -4,19 +4,10 @@ pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
 
-    const cpu_module = b.createModule(.{
-        .root_source_file = b.path("src/cpu.zig"),
-        .target = target,
-        .optimize = optimize,
-    });
-
     const monitor_module = b.createModule(.{
         .root_source_file = b.path("src/main.zig"),
         .target = target,
         .optimize = optimize,
-        .imports = &.{
-            .{ .name = "cpu", .module = cpu_module },
-        },
     });
 
     const monitor = b.addExecutable(.{
@@ -29,9 +20,6 @@ pub fn build(b: *std.Build) void {
         .root_source_file = b.path("src/cpu_tests.zig"),
         .target = target,
         .optimize = optimize,
-        .imports = &.{
-            .{ .name = "cpu", .module = cpu_module },
-        },
     });
 
     const tests = b.addTest(.{

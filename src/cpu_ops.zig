@@ -352,3 +352,176 @@ pub fn group3(
         },
     }
 }
+
+const harness = @import("cpu_test_harness.zig");
+const run_vector = harness.run_vector;
+const TestState = harness.TestState;
+const TestVector = harness.TestVector;
+const PortPatch = harness.PortPatch;
+
+test "TEST family sets logic flags without writing" {
+    try run_vector(.{
+        .initial_state = .{
+            .registers = .{ .ax = 0x000F, .ip = 0x0100 },
+        },
+        .opcode_bytes = &.{ 0xA8, 0x0F },
+        .expected_state = .{
+            .registers = .{ .ax = 0x000F, .ip = 0x0102 },
+            .flags = cpu.flags_reset | cpu.flag_parity,
+        },
+    });
+    try run_vector(.{
+        .initial_state = .{
+            .registers = .{ .ax = 0x0F0F, .ip = 0x0100 },
+        },
+        .opcode_bytes = &.{ 0xA9, 0xF0, 0x00 },
+        .expected_state = .{
+            .registers = .{ .ax = 0x0F0F, .ip = 0x0103 },
+            .flags = cpu.flags_reset | cpu.flag_zero | cpu.flag_parity,
+        },
+    });
+    try run_vector(.{
+        .initial_state = .{
+            .registers = .{ .ax = 0x000F, .cx = 0x0001, .ip = 0x0100 },
+        },
+        .opcode_bytes = &.{ 0x84, 0xC8 },
+        .expected_state = .{
+            .registers = .{ .ax = 0x000F, .cx = 0x0001, .ip = 0x0102 },
+            .flags = cpu.flags_reset,
+        },
+    });
+    try run_vector(.{
+        .initial_state = .{
+            .registers = .{ .ax = 0x1000, .cx = 0x1000, .ip = 0x0100 },
+        },
+        .opcode_bytes = &.{ 0x85, 0xC8 },
+        .expected_state = .{
+            .registers = .{ .ax = 0x1000, .cx = 0x1000, .ip = 0x0102 },
+            .flags = cpu.flags_reset | cpu.flag_parity,
+        },
+    });
+    try run_vector(.{
+        .initial_state = .{
+            .registers = .{ .ax = 0x0000, .ip = 0x0100 },
+        },
+        .opcode_bytes = &.{ 0xF6, 0xC0, 0x01 },
+        .expected_state = .{
+            .registers = .{ .ax = 0x0000, .ip = 0x0103 },
+            .flags = cpu.flags_reset | cpu.flag_zero | cpu.flag_parity,
+        },
+    });
+    try run_vector(.{
+        .initial_state = .{
+            .registers = .{ .ax = 0x0000, .ip = 0x0100 },
+        },
+        .opcode_bytes = &.{ 0xF7, 0xC0, 0x01, 0x00 },
+        .expected_state = .{
+            .registers = .{ .ax = 0x0000, .ip = 0x0104 },
+            .flags = cpu.flags_reset | cpu.flag_zero | cpu.flag_parity,
+        },
+    });
+}
+
+const cov = @import("cpu_test_coverage.zig");
+const parity = cpu.flags_reset | cpu.flag_parity;
+const carry = cpu.flags_reset | cpu.flag_carry;
+
+const alu_coverage_vectors = [_]cov.Vector{
+    cov.alu_case(&.{ 0x00, 0xD8 }, 1, 2, 3, 2),
+    cov.alu_case(&.{ 0x02, 0xD8 }, 1, 2, 1, 3),
+    cov.alu_case(&.{ 0x03, 0xD8 }, 1, 2, 1, 3),
+    cov.alu_case(&.{ 0x08, 0xD8 }, 1, 2, 3, 2),
+    cov.alu_case(&.{ 0x0A, 0xD8 }, 1, 2, 1, 3),
+    cov.alu_case(&.{ 0x0B, 0xD8 }, 1, 2, 1, 3),
+    cov.alu_ax_case(&.{ 0x0D, 2, 0 }, 1, 3, 0x103),
+    cov.alu_carry_case(&.{ 0x12, 0xD8 }, 1, 2, 1, 4),
+    cov.alu_carry_case(&.{ 0x13, 0xD8 }, 1, 2, 1, 4),
+    cov.alu_carry_ax_case(&.{ 0x14, 2 }, 1, 4, 0x102),
+    cov.alu_carry_ax_case(&.{ 0x15, 2, 0 }, 1, 4, 0x103),
+    cov.alu_carry_case(&.{ 0x18, 0xD8 }, 5, 2, 2, 2),
+    cov.alu_carry_case(&.{ 0x1A, 0xD8 }, 2, 5, 2, 2),
+    cov.alu_carry_case(&.{ 0x1B, 0xD8 }, 2, 5, 2, 2),
+    cov.alu_carry_ax_case(&.{ 0x1D, 2, 0 }, 5, 2, 0x103),
+    cov.alu_case(&.{ 0x20, 0xD8 }, 0x0F, 3, 3, 3),
+    cov.alu_case(&.{ 0x22, 0xD8 }, 3, 0x0F, 3, 3),
+    cov.alu_case(&.{ 0x23, 0xD8 }, 3, 0x0F, 3, 3),
+    cov.alu_ax_case(&.{ 0x25, 3, 0 }, 0x0F, 3, 0x103),
+    cov.alu_case(&.{ 0x28, 0xD8 }, 5, 2, 3, 2),
+    cov.alu_case(&.{ 0x2A, 0xD8 }, 2, 5, 2, 3),
+    cov.alu_case(&.{ 0x2B, 0xD8 }, 2, 5, 2, 3),
+    cov.alu_ax_case(&.{ 0x2D, 2, 0 }, 5, 3, 0x103),
+    cov.alu_case(&.{ 0x30, 0xD8 }, 0x0F, 3, 0x0C, 3),
+    cov.alu_case(&.{ 0x32, 0xD8 }, 3, 0x0F, 3, 0x0C),
+    cov.alu_case(&.{ 0x33, 0xD8 }, 3, 0x0F, 3, 0x0C),
+    cov.alu_ax_case(&.{ 0x35, 3, 0 }, 0x0F, 0x0C, 0x103),
+    cov.alu_case(&.{ 0x38, 0xD8 }, 5, 2, 5, 2),
+    cov.alu_case(&.{ 0x3A, 0xD8 }, 2, 5, 2, 5),
+    cov.alu_case(&.{ 0x3B, 0xD8 }, 2, 5, 2, 5),
+    cov.alu_ax_case(&.{ 0x3D, 2, 0 }, 5, 5, 0x103),
+    cov.alu_ax_case(&.{ 0x80, 0xC0, 5 }, 1, 6, 0x103),
+    cov.alu_ax_case(&.{ 0x81, 0xC0, 5, 0 }, 1, 6, 0x104),
+    cov.alu_ax_case(&.{ 0x83, 0xC0, 5 }, 1, 6, 0x103),
+    .{
+        .opcode = &.{0x0E},
+        .initial_registers = .{ .cs = 0x1000, .ip = 0x100, .ss = 0x4000, .sp = 0x1000 },
+        .expected_registers = .{ .cs = 0x1000, .ip = 0x101, .ss = 0x4000, .sp = 0x0FFE },
+        .expected_memory = &.{ 0x00, 0x10 },
+        .expected_memory_offset = 0x40FFE,
+    },
+    .{
+        .opcode = &.{0x16},
+        .initial_registers = .{ .cs = 0x1000, .ip = 0x100, .ss = 0x4000, .sp = 0x1000 },
+        .expected_registers = .{ .cs = 0x1000, .ip = 0x101, .ss = 0x4000, .sp = 0x0FFE },
+        .expected_memory = &.{ 0x00, 0x40 },
+        .expected_memory_offset = 0x40FFE,
+    },
+    .{
+        .opcode = &.{0x17},
+        .initial_registers = .{ .cs = 0x1000, .ip = 0x100, .ss = 0x4000, .sp = 0x0FFE },
+        .initial_memory = &.{ 0x00, 0x30 },
+        .initial_memory_offset = 0x40FFE,
+        .expected_registers = .{ .cs = 0x1000, .ip = 0x101, .ss = 0x3000, .sp = 0x1000 },
+    },
+    .{
+        .opcode = &.{0x1E},
+        .initial_registers = .{
+            .cs = 0x1000,
+            .ds = 0x2000,
+            .ip = 0x100,
+            .ss = 0x4000,
+            .sp = 0x1000,
+        },
+        .expected_registers = .{
+            .cs = 0x1000,
+            .ds = 0x2000,
+            .ip = 0x101,
+            .ss = 0x4000,
+            .sp = 0x0FFE,
+        },
+        .expected_memory = &.{ 0x00, 0x20 },
+        .expected_memory_offset = 0x40FFE,
+    },
+    .{
+        .opcode = &.{0x1F},
+        .initial_registers = .{
+            .cs = 0x1000,
+            .ds = 0x1234,
+            .ip = 0x100,
+            .ss = 0x4000,
+            .sp = 0x0FFE,
+        },
+        .initial_memory = &.{ 0x00, 0x20 },
+        .initial_memory_offset = 0x40FFE,
+        .expected_registers = .{
+            .cs = 0x1000,
+            .ds = 0x2000,
+            .ip = 0x101,
+            .ss = 0x4000,
+            .sp = 0x1000,
+        },
+    },
+};
+
+test "opcode coverage: ALU and segment group" {
+    try cov.run_vectors(&alu_coverage_vectors);
+}

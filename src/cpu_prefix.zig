@@ -46,3 +46,20 @@ pub fn fetch_prefixes(cpu_state: *Cpu) CpuError!DecodedOpcode {
     }
     return error.PrefixTooLong;
 }
+
+const harness = @import("cpu_test_harness.zig");
+const run_vector = harness.run_vector;
+const TestState = harness.TestState;
+const TestVector = harness.TestVector;
+const PortPatch = harness.PortPatch;
+
+test "prefix bound returns PrefixTooLong" {
+    @memset(harness.test_memory[0..], 0);
+    for (0..16) |index| {
+        harness.test_memory[index] = 0x26;
+    }
+    harness.test_memory[16] = 0x90;
+    var state = cpu.Cpu.init(harness.test_memory[0..], &harness.test_ports);
+    try std.testing.expectError(error.PrefixTooLong, state.step());
+    try std.testing.expectEqual(@as(u16, 0), state.registers.ip);
+}

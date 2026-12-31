@@ -422,5 +422,38 @@ comptime {
 test "physical address wraps at twenty bits" {
     try std.testing.expectEqual(@as(u32, 0x00000), Cpu.physical_address(0xFFFF, 0x0010));
     try std.testing.expectEqual(@as(u32, 0xFFFF0), Cpu.physical_address(0xFFFF, 0x0000));
-    try std.testing.expectEqual(@as(u32, 0x00000), Cpu.physical_address(0x1000, 0xF000));
+    try std.testing.expectEqual(@as(u32, 0x1F000), Cpu.physical_address(0x1000, 0xF000));
+}
+
+const harness = @import("cpu_test_harness.zig");
+const run_vector = harness.run_vector;
+const TestState = harness.TestState;
+const TestVector = harness.TestVector;
+const PortPatch = harness.PortPatch;
+
+test "NMI wakes HLT and HLT is idempotent" {
+    @memset(harness.test_memory[0..], 0);
+    harness.test_memory[0x0008] = 0x00;
+    harness.test_memory[0x0009] = 0x20;
+    harness.test_memory[0x000A] = 0x00;
+    harness.test_memory[0x000B] = 0x30;
+    harness.test_memory[0x0100] = 0xF4;
+
+    var state = Cpu.init(harness.test_memory[0..], &harness.test_ports);
+    state.registers.ip = 0x0100;
+    state.registers.ss = 0x4000;
+    state.registers.sp = 0x1000;
+
+    const halt_step = try state.step();
+    try std.testing.expectEqual(StepKind.halted, halt_step.kind);
+    const halted_again = try state.step();
+    try std.testing.expectEqual(StepKind.halted, halted_again.kind);
+
+    state.request_nmi();
+    const nmi_step = try state.step();
+    try std.testing.expectEqual(StepKind.interrupt, nmi_step.kind);
+    try std.testing.expectEqual(@as(u8, 2), nmi_step.vector);
+    try std.testing.expect(!state.halted);
+    try std.testing.expectEqual(@as(u16, 0x2000), state.registers.ip);
+    try std.testing.expectEqual(@as(u16, 0x3000), state.registers.cs);
 }

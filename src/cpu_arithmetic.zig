@@ -13,16 +13,6 @@ const flag_zero = cpu.flag_zero;
 pub const bit_width_8: u8 = 8;
 pub const bit_width_16: u8 = 16;
 
-pub const ShiftOperation = enum {
-    rotate_left,
-    rotate_right,
-    rotate_left_through_carry,
-    rotate_right_through_carry,
-    shift_left,
-    shift_right,
-    shift_arithmetic_right,
-};
-
 pub fn mask_for_width(bit_width: u8) u16 {
     assert(bit_width == bit_width_8 or bit_width == bit_width_16);
     return if (bit_width == bit_width_8) 0x00FF else 0xFFFF;
@@ -154,142 +144,6 @@ pub fn negate(cpu_state: *Cpu, value: u16, bit_width: u8) u16 {
     return subtract(cpu_state, 0, value, false, bit_width, true);
 }
 
-// Ref: Intel 8086 Family User's Manual (1979), Table 2-21, p. 2-54.
-pub fn daa(cpu_state: *Cpu) void {
-    assert(cpu_state.memory.len == cpu.memory_bytes);
-    // 8086: DAA adjusts AL after an unpacked BCD addition. OF is undefined
-    // on the 8086, so it is deliberately preserved here.
-    const old_al = cpu_state.get_register8(0);
-    const old_carry = cpu_state.flag_get(flag_carry);
-    const old_auxiliary = cpu_state.flag_get(flag_auxiliary);
-    var al = old_al;
-    var carry = old_carry;
-    var auxiliary = false;
-
-    if ((al & 0x0F) > 9 or old_auxiliary) {
-        al +%= 6;
-        auxiliary = true;
-    }
-    if (old_al > 0x99 or old_carry) {
-        al +%= 0x60;
-        carry = true;
-    }
-    cpu_state.set_register8(0, al);
-    cpu_state.flag_set(flag_carry, carry);
-    cpu_state.flag_set(flag_auxiliary, auxiliary);
-    set_data_flags(cpu_state, al, bit_width_8);
-}
-
-// Ref: Intel 8086 Family User's Manual (1979), Table 2-21, p. 2-54.
-pub fn das(cpu_state: *Cpu) void {
-    assert(cpu_state.memory.len == cpu.memory_bytes);
-    // 8086: DAS is the subtraction counterpart of DAA; OF is undefined.
-    const old_al = cpu_state.get_register8(0);
-    const old_carry = cpu_state.flag_get(flag_carry);
-    const old_auxiliary = cpu_state.flag_get(flag_auxiliary);
-    var al = old_al;
-    var carry = old_carry;
-    var auxiliary = false;
-
-    if ((al & 0x0F) > 9 or old_auxiliary) {
-        // 8086: the low-nibble subtraction can borrow independently of the
-        // high-nibble adjustment, and that borrow sets CF.
-        if (al < 6) {
-            carry = true;
-        }
-        al -%= 6;
-        auxiliary = true;
-    }
-    if (old_al > 0x99 or old_carry) {
-        al -%= 0x60;
-        carry = true;
-    }
-    cpu_state.set_register8(0, al);
-    cpu_state.flag_set(flag_carry, carry);
-    cpu_state.flag_set(flag_auxiliary, auxiliary);
-    set_data_flags(cpu_state, al, bit_width_8);
-}
-
-// Ref: Intel 8086 Family User's Manual (1979), Table 2-21, pp. 2-65-2-66;
-// the /6 group-2 encoding is undocumented on the original 8086.
-// 8086: SETMO and SETMOC write all ones; SETMOC leaves the operand and flags
-// unchanged when CL is zero. CF, OF, and AF are cleared.
-pub fn setmo(cpu_state: *Cpu, bit_width: u8) u16 {
-    assert(cpu_state.memory.len == cpu.memory_bytes);
-    assert(bit_width == bit_width_8 or bit_width == bit_width_16);
-    const result = mask_for_width(bit_width);
-    cpu_state.flag_set(flag_carry, false);
-    cpu_state.flag_set(flag_overflow, false);
-    cpu_state.flag_set(flag_auxiliary, false);
-    set_data_flags(cpu_state, result, bit_width);
-    return result;
-}
-
-// Ref: Intel 8086 Family User's Manual (1979), Table 2-21, p. 2-51.
-pub fn aaa(cpu_state: *Cpu) void {
-    assert(cpu_state.memory.len == cpu.memory_bytes);
-    // 8086: AAA corrects unpacked BCD addition in AX.
-    var al = cpu_state.get_register8(0);
-    var ah = cpu_state.get_register8(4);
-    const adjust = (al & 0x0F) > 9 or cpu_state.flag_get(flag_auxiliary);
-    if (adjust) {
-        al +%= 6;
-        ah +%= 1;
-    }
-    al &= 0x0F;
-    cpu_state.set_register8(0, al);
-    cpu_state.set_register8(4, ah);
-    cpu_state.flag_set(flag_auxiliary, adjust);
-    cpu_state.flag_set(flag_carry, adjust);
-}
-
-// Ref: Intel 8086 Family User's Manual (1979), Table 2-21, p. 2-51.
-pub fn aas(cpu_state: *Cpu) void {
-    assert(cpu_state.memory.len == cpu.memory_bytes);
-    // 8086: AAS corrects unpacked BCD subtraction in AX.
-    var al = cpu_state.get_register8(0);
-    var ah = cpu_state.get_register8(4);
-    const adjust = (al & 0x0F) > 9 or cpu_state.flag_get(flag_auxiliary);
-    if (adjust) {
-        al -%= 6;
-        ah -%= 1;
-    }
-    al &= 0x0F;
-    cpu_state.set_register8(0, al);
-    cpu_state.set_register8(4, ah);
-    cpu_state.flag_set(flag_auxiliary, adjust);
-    cpu_state.flag_set(flag_carry, adjust);
-}
-
-// Ref: Intel 8086 Family User's Manual (1979), Table 2-21, p. 2-51.
-pub fn aam(cpu_state: *Cpu, base: u8) bool {
-    assert(cpu_state.memory.len == cpu.memory_bytes);
-    // 8086: AAM with base zero raises divide error 0.
-    if (base == 0) {
-        return false;
-    }
-    const al = cpu_state.get_register8(0);
-    const quotient = al / base;
-    const remainder = al % base;
-    cpu_state.set_register8(4, quotient);
-    cpu_state.set_register8(0, remainder);
-    set_data_flags(cpu_state, remainder, bit_width_8);
-    return true;
-}
-
-// Ref: Intel 8086 Family User's Manual (1979), Table 2-21, p. 2-51.
-pub fn aad(cpu_state: *Cpu, base: u8) void {
-    assert(cpu_state.memory.len == cpu.memory_bytes);
-    // 8086: AAD computes AL = AH * base + AL entirely in 8-bit arithmetic.
-    const al = cpu_state.get_register8(0);
-    const ah = cpu_state.get_register8(4);
-    const product = @as(u16, ah) * @as(u16, base) + @as(u16, al);
-    const result: u8 = @truncate(product);
-    cpu_state.set_register8(0, result);
-    cpu_state.set_register8(4, 0);
-    set_data_flags(cpu_state, result, bit_width_8);
-}
-
 // Ref: Intel 8086 Family User's Manual (1979), "Multiplication", p. 2-36.
 pub fn multiply(cpu_state: *Cpu, operand: u16, bit_width: u8) void {
     assert(cpu_state.memory.len == cpu.memory_bytes);
@@ -411,121 +265,335 @@ pub fn signed_divide(cpu_state: *Cpu, operand: u16, bit_width: u8) bool {
     return true;
 }
 
-const ShiftStep = struct {
-    result: u16,
-    carry: bool,
-    overflow: bool,
+const harness = @import("cpu_test_harness.zig");
+const run_vector = harness.run_vector;
+const TestState = harness.TestState;
+const TestVector = harness.TestVector;
+const PortPatch = harness.PortPatch;
+
+const arithmetic_vectors = [_]TestVector{
+    .{
+        .initial_state = .{ .registers = .{ .ax = 0x7FFF, .bx = 0x0001, .ip = 0x0100 } },
+        .opcode_bytes = &.{ 0x01, 0xD8 },
+        .expected_state = .{
+            .registers = .{ .ax = 0x8000, .bx = 0x0001, .ip = 0x0102 },
+            .flags = cpu.flags_reset | cpu.flag_overflow | cpu.flag_sign |
+                cpu.flag_auxiliary | cpu.flag_parity,
+        },
+    },
+    .{
+        .initial_state = .{
+            .registers = .{ .ax = 0x007F, .bx = 0x0001, .ip = 0x0100 },
+            .flags = cpu.flags_reset | cpu.flag_carry,
+        },
+        .opcode_bytes = &.{ 0x10, 0xD8 },
+        .expected_state = .{
+            .registers = .{ .ax = 0x0081, .bx = 0x0001, .ip = 0x0102 },
+            .flags = cpu.flags_reset | cpu.flag_overflow | cpu.flag_sign |
+                cpu.flag_auxiliary | cpu.flag_parity,
+        },
+    },
+    .{
+        .initial_state = .{ .registers = .{ .ax = 0x00FF, .ip = 0x0100 } },
+        .opcode_bytes = &.{ 0x04, 0x01 },
+        .expected_state = .{
+            .registers = .{ .ax = 0x0000, .ip = 0x0102 },
+            .flags = cpu.flags_reset | cpu.flag_carry | cpu.flag_auxiliary |
+                cpu.flag_zero | cpu.flag_parity,
+        },
+    },
+    .{
+        .initial_state = .{ .registers = .{ .ax = 0x0010, .ip = 0x0100 } },
+        .opcode_bytes = &.{ 0x2C, 0x01 },
+        .expected_state = .{
+            .registers = .{ .ax = 0x000F, .ip = 0x0102 },
+            .flags = cpu.flags_reset | cpu.flag_auxiliary | cpu.flag_parity,
+        },
+    },
+    .{
+        .initial_state = .{
+            .registers = .{ .ax = 0x0010, .ip = 0x0100 },
+            .flags = cpu.flags_reset | cpu.flag_carry,
+        },
+        .opcode_bytes = &.{ 0x1C, 0x01 },
+        .expected_state = .{
+            .registers = .{ .ax = 0x000E, .ip = 0x0102 },
+            .flags = cpu.flags_reset | cpu.flag_auxiliary,
+        },
+    },
+    .{
+        .initial_state = .{ .registers = .{ .ax = 0x0005, .ip = 0x0100 } },
+        .opcode_bytes = &.{ 0x3C, 0x05 },
+        .expected_state = .{
+            .registers = .{ .ax = 0x0005, .ip = 0x0102 },
+            .flags = cpu.flags_reset | cpu.flag_zero | cpu.flag_parity,
+        },
+    },
+    .{
+        .initial_state = .{ .registers = .{ .ax = 0x000F, .ip = 0x0100 } },
+        .opcode_bytes = &.{ 0x24, 0x10 },
+        .expected_state = .{
+            .registers = .{ .ax = 0x0000, .ip = 0x0102 },
+            .flags = cpu.flags_reset | cpu.flag_zero | cpu.flag_parity,
+        },
+    },
+    .{
+        .initial_state = .{ .registers = .{ .ax = 0x0080, .ip = 0x0100 } },
+        .opcode_bytes = &.{ 0x0C, 0x01 },
+        .expected_state = .{
+            .registers = .{ .ax = 0x0081, .ip = 0x0102 },
+            .flags = cpu.flags_reset | cpu.flag_sign | cpu.flag_parity,
+        },
+    },
+    .{
+        .initial_state = .{ .registers = .{ .ax = 0x00FF, .ip = 0x0100 } },
+        .opcode_bytes = &.{ 0x34, 0xFF },
+        .expected_state = .{
+            .registers = .{ .ax = 0x0000, .ip = 0x0102 },
+            .flags = cpu.flags_reset | cpu.flag_zero | cpu.flag_parity,
+        },
+    },
+    .{
+        .initial_state = .{
+            .registers = .{ .ax = 0x0000, .ip = 0x0100 },
+            .flags = cpu.flags_reset | cpu.flag_carry | cpu.flag_parity |
+                cpu.flag_auxiliary,
+        },
+        .opcode_bytes = &.{ 0xF6, 0xD0 },
+        .expected_state = .{
+            .registers = .{ .ax = 0x00FF, .ip = 0x0102 },
+            .flags = cpu.flags_reset | cpu.flag_carry | cpu.flag_parity |
+                cpu.flag_auxiliary,
+        },
+    },
+    .{
+        .initial_state = .{ .registers = .{ .ax = 0x0080, .ip = 0x0100 } },
+        .opcode_bytes = &.{ 0xF6, 0xD8 },
+        .expected_state = .{
+            .registers = .{ .ax = 0x0080, .ip = 0x0102 },
+            .flags = cpu.flags_reset | cpu.flag_carry | cpu.flag_overflow |
+                cpu.flag_sign,
+        },
+    },
+    .{
+        .initial_state = .{
+            .registers = .{ .ax = 0x007F, .ip = 0x0100 },
+            .flags = cpu.flags_reset | cpu.flag_carry,
+        },
+        .opcode_bytes = &.{ 0xFE, 0xC0 },
+        .expected_state = .{
+            .registers = .{ .ax = 0x0080, .ip = 0x0102 },
+            .flags = cpu.flags_reset | cpu.flag_carry | cpu.flag_overflow |
+                cpu.flag_auxiliary | cpu.flag_sign,
+        },
+    },
+    .{
+        .initial_state = .{
+            .registers = .{ .ax = 0x0080, .ip = 0x0100 },
+            .flags = cpu.flags_reset | cpu.flag_carry,
+        },
+        .opcode_bytes = &.{ 0xFE, 0xC8 },
+        .expected_state = .{
+            .registers = .{ .ax = 0x007F, .ip = 0x0102 },
+            .flags = cpu.flags_reset | cpu.flag_carry | cpu.flag_overflow |
+                cpu.flag_auxiliary,
+        },
+    },
+    .{
+        .initial_state = .{ .registers = .{ .ax = 0x0041, .ip = 0x0100 } },
+        .opcode_bytes = &.{ 0x05, 0x80, 0x00 },
+        .expected_state = .{
+            .registers = .{ .ax = 0x00C1, .ip = 0x0103 },
+            .flags = cpu.flags_reset,
+        },
+    },
 };
 
-// Ref: Intel 8086 Family User's Manual (1979), "Shifts", p. 2-39, and
-// "Rotates", p. 2-39; Table 2-21, pp. 2-65-2-66.
-pub fn shift_rotate(
-    cpu_state: *Cpu,
-    value: u16,
-    bit_width: u8,
-    operation: ShiftOperation,
-    count: u8,
-) u16 {
-    assert(cpu_state.memory.len == cpu.memory_bytes);
-    assert(bit_width == bit_width_8 or bit_width == bit_width_16);
-    if (count == 0) {
-        return value & mask_for_width(bit_width);
+test "arithmetic and logic vectors" {
+    for (&arithmetic_vectors) |*vector| {
+        try run_vector(vector.*);
     }
-
-    var result = value & mask_for_width(bit_width);
-    var carry = cpu_state.flag_get(flag_carry);
-    var overflow = cpu_state.flag_get(flag_overflow);
-    var iteration: u16 = 0;
-
-    while (iteration < @as(u16, count)) : (iteration += 1) {
-        const step = shift_step(
-            result,
-            bit_width,
-            operation,
-            carry,
-            overflow,
-        );
-        result = step.result;
-        carry = step.carry;
-        overflow = step.overflow;
-    }
-
-    cpu_state.flag_set(flag_carry, carry);
-    if (count == 1) {
-        cpu_state.flag_set(flag_overflow, overflow);
-    }
-    switch (operation) {
-        .rotate_left,
-        .rotate_right,
-        .rotate_left_through_carry,
-        .rotate_right_through_carry,
-        => {},
-        .shift_left,
-        .shift_right,
-        .shift_arithmetic_right,
-        => set_data_flags(cpu_state, result, bit_width),
-    }
-    return result;
 }
 
-fn shift_step(
-    value: u16,
-    bit_width: u8,
-    operation: ShiftOperation,
-    carry_in: bool,
-    overflow_in: bool,
-) ShiftStep {
-    const mask = mask_for_width(bit_width);
-    const sign_bit = sign_bit_for_width(bit_width);
-    const next_sign_bit = sign_bit >> 1;
-    const old_msb = (value & sign_bit) != 0;
-    const old_lsb = (value & 1) != 0;
-    var result = value;
-    var carry = carry_in;
-    var overflow = overflow_in;
+test "MUL and IMUL byte and word" {
+    try run_vector(.{
+        .initial_state = .{
+            .registers = .{ .ax = 0x0020, .bx = 0x0003, .ip = 0x0100 },
+            .flags = cpu.flags_reset | cpu.flag_carry | cpu.flag_parity,
+        },
+        .opcode_bytes = &.{ 0xF6, 0xE3 },
+        .expected_state = .{
+            .registers = .{ .ax = 0x0060, .bx = 0x0003, .ip = 0x0102 },
+            .flags = cpu.flags_reset | cpu.flag_parity,
+        },
+    });
+    try run_vector(.{
+        .initial_state = .{ .registers = .{ .ax = 0x1000, .bx = 0x0010, .ip = 0x0100 } },
+        .opcode_bytes = &.{ 0xF7, 0xE3 },
+        .expected_state = .{
+            .registers = .{ .ax = 0x0000, .bx = 0x0010, .dx = 0x0001, .ip = 0x0102 },
+            .flags = cpu.flags_reset | cpu.flag_carry | cpu.flag_overflow,
+        },
+    });
+    try run_vector(.{
+        .initial_state = .{
+            .registers = .{ .ax = 0x00FE, .bx = 0x0003, .ip = 0x0100 },
+            .flags = cpu.flags_reset | cpu.flag_auxiliary,
+        },
+        .opcode_bytes = &.{ 0xF6, 0xEB },
+        .expected_state = .{
+            .registers = .{ .ax = 0xFFFA, .bx = 0x0003, .ip = 0x0102 },
+            .flags = cpu.flags_reset | cpu.flag_auxiliary,
+        },
+    });
+    try run_vector(.{
+        .initial_state = .{ .registers = .{ .ax = 0x8000, .bx = 0x0002, .ip = 0x0100 } },
+        .opcode_bytes = &.{ 0xF7, 0xEB },
+        .expected_state = .{
+            .registers = .{ .ax = 0x0000, .bx = 0x0002, .dx = 0xFFFF, .ip = 0x0102 },
+            .flags = cpu.flags_reset | cpu.flag_carry | cpu.flag_overflow,
+        },
+    });
+}
 
-    switch (operation) {
-        .rotate_left => {
-            carry = old_msb;
-            result = ((result << 1) | @as(u16, @intFromBool(old_msb))) & mask;
-            overflow = ((result & sign_bit) != 0) != carry;
+test "DIV and IDIV byte and word" {
+    try run_vector(.{
+        .initial_state = .{
+            .registers = .{ .ax = 0x0064, .bx = 0x0007, .ip = 0x0100 },
+            .flags = cpu.flags_reset | cpu.flag_sign,
         },
-        .rotate_right => {
-            carry = old_lsb;
-            result = (result >> 1) | (if (old_lsb) sign_bit else 0);
-            overflow = ((result & sign_bit) != 0) !=
-                ((result & next_sign_bit) != 0);
+        .opcode_bytes = &.{ 0xF6, 0xF3 },
+        .expected_state = .{
+            .registers = .{ .ax = 0x020E, .bx = 0x0007, .ip = 0x0102 },
+            .flags = cpu.flags_reset | cpu.flag_sign,
         },
-        .rotate_left_through_carry => {
-            result = ((result << 1) | @as(u16, @intFromBool(carry_in))) & mask;
-            carry = old_msb;
-            overflow = ((result & sign_bit) != 0) != carry;
+    });
+    try run_vector(.{
+        .initial_state = .{
+            .registers = .{ .dx = 0x0001, .ax = 0x0000, .bx = 0x0010, .ip = 0x0100 },
         },
-        .rotate_right_through_carry => {
-            result = (result >> 1) | (if (carry_in) sign_bit else 0);
-            carry = old_lsb;
-            overflow = ((result & sign_bit) != 0) !=
-                ((result & next_sign_bit) != 0);
+        .opcode_bytes = &.{ 0xF7, 0xF3 },
+        .expected_state = .{
+            .registers = .{ .ax = 0x1000, .bx = 0x0010, .dx = 0x0000, .ip = 0x0102 },
         },
-        .shift_left => {
-            carry = old_msb;
-            result = (result << 1) & mask;
-            overflow = ((result & sign_bit) != 0) != carry;
+    });
+    try run_vector(.{
+        .initial_state = .{ .registers = .{ .ax = 0xFFF9, .bx = 0x0002, .ip = 0x0100 } },
+        .opcode_bytes = &.{ 0xF6, 0xFB },
+        .expected_state = .{
+            .registers = .{ .ax = 0xFFFD, .bx = 0x0002, .ip = 0x0102 },
         },
-        .shift_right => {
-            carry = old_lsb;
-            result = (result >> 1) & mask;
-            overflow = old_msb;
+    });
+    try run_vector(.{
+        .initial_state = .{
+            .registers = .{ .dx = 0xFFFF, .ax = 0xFFF9, .bx = 0x0002, .ip = 0x0100 },
         },
-        .shift_arithmetic_right => {
-            carry = old_lsb;
-            result = (result >> 1) | (if (old_msb) sign_bit else 0);
-            overflow = false;
+        .opcode_bytes = &.{ 0xF7, 0xFB },
+        .expected_state = .{
+            .registers = .{ .ax = 0xFFFD, .bx = 0x0002, .dx = 0xFFFF, .ip = 0x0102 },
         },
-    }
-    return .{
-        .result = result,
-        .carry = carry,
-        .overflow = overflow,
-    };
+    });
+}
+
+test "sixteen-bit arithmetic and logic variants (part 1)" {
+    try run_vector(.{
+        .initial_state = .{
+            .registers = .{ .ax = 0xFFFF, .bx = 0x0000, .ip = 0x0100 },
+            .flags = cpu.flags_reset | cpu.flag_carry,
+        },
+        .opcode_bytes = &.{ 0x11, 0xD8 },
+        .expected_state = .{
+            .registers = .{ .ax = 0x0000, .bx = 0x0000, .ip = 0x0102 },
+            .flags = cpu.flags_reset | cpu.flag_carry | cpu.flag_auxiliary |
+                cpu.flag_zero | cpu.flag_parity,
+        },
+    });
+    try run_vector(.{
+        .initial_state = .{
+            .registers = .{ .ax = 0x0000, .bx = 0x0000, .ip = 0x0100 },
+            .flags = cpu.flags_reset | cpu.flag_carry,
+        },
+        .opcode_bytes = &.{ 0x19, 0xD8 },
+        .expected_state = .{
+            .registers = .{ .ax = 0xFFFF, .bx = 0x0000, .ip = 0x0102 },
+            .flags = cpu.flags_reset | cpu.flag_carry | cpu.flag_auxiliary |
+                cpu.flag_sign | cpu.flag_parity,
+        },
+    });
+    try run_vector(.{
+        .initial_state = .{
+            .registers = .{ .ax = 0x0000, .bx = 0x0001, .ip = 0x0100 },
+        },
+        .opcode_bytes = &.{ 0x29, 0xD8 },
+        .expected_state = .{
+            .registers = .{ .ax = 0xFFFF, .bx = 0x0001, .ip = 0x0102 },
+            .flags = cpu.flags_reset | cpu.flag_carry | cpu.flag_auxiliary |
+                cpu.flag_sign | cpu.flag_parity,
+        },
+    });
+    try run_vector(.{
+        .initial_state = .{
+            .registers = .{ .ax = 0x8000, .bx = 0x0001, .ip = 0x0100 },
+        },
+        .opcode_bytes = &.{ 0x21, 0xD8 },
+        .expected_state = .{
+            .registers = .{ .ax = 0x0000, .bx = 0x0001, .ip = 0x0102 },
+            .flags = cpu.flags_reset | cpu.flag_zero | cpu.flag_parity,
+        },
+    });
+    try run_vector(.{
+        .initial_state = .{
+            .registers = .{ .ax = 0x8000, .bx = 0x0001, .ip = 0x0100 },
+        },
+        .opcode_bytes = &.{ 0x09, 0xD8 },
+        .expected_state = .{
+            .registers = .{ .ax = 0x8001, .bx = 0x0001, .ip = 0x0102 },
+            .flags = cpu.flags_reset | cpu.flag_sign,
+        },
+    });
+}
+
+test "sixteen-bit arithmetic and logic variants (part 2)" {
+    try run_vector(.{
+        .initial_state = .{
+            .registers = .{ .ax = 0xFFFF, .bx = 0xFFFF, .ip = 0x0100 },
+        },
+        .opcode_bytes = &.{ 0x31, 0xD8 },
+        .expected_state = .{
+            .registers = .{ .ax = 0x0000, .bx = 0xFFFF, .ip = 0x0102 },
+            .flags = cpu.flags_reset | cpu.flag_zero | cpu.flag_parity,
+        },
+    });
+    try run_vector(.{
+        .initial_state = .{
+            .registers = .{ .ax = 0x0001, .bx = 0x0001, .ip = 0x0100 },
+        },
+        .opcode_bytes = &.{ 0x39, 0xD8 },
+        .expected_state = .{
+            .registers = .{ .ax = 0x0001, .bx = 0x0001, .ip = 0x0102 },
+            .flags = cpu.flags_reset | cpu.flag_zero | cpu.flag_parity,
+        },
+    });
+    try run_vector(.{
+        .initial_state = .{
+            .registers = .{ .ax = 0x00FF, .ip = 0x0100 },
+            .flags = cpu.flags_reset | cpu.flag_carry | cpu.flag_parity,
+        },
+        .opcode_bytes = &.{ 0xF7, 0xD0 },
+        .expected_state = .{
+            .registers = .{ .ax = 0xFF00, .ip = 0x0102 },
+            .flags = cpu.flags_reset | cpu.flag_carry | cpu.flag_parity,
+        },
+    });
+    try run_vector(.{
+        .initial_state = .{
+            .registers = .{ .ax = 0x8000, .ip = 0x0100 },
+        },
+        .opcode_bytes = &.{ 0xF7, 0xD8 },
+        .expected_state = .{
+            .registers = .{ .ax = 0x8000, .ip = 0x0102 },
+            .flags = cpu.flags_reset | cpu.flag_carry | cpu.flag_overflow |
+                cpu.flag_sign | cpu.flag_parity,
+        },
+    });
 }

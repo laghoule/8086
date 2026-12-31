@@ -99,24 +99,17 @@ src/
   cpu_ops_support.zig
   cpu_operand.zig
   cpu_arithmetic.zig
+  cpu_bcd.zig
+  cpu_shift.zig
   cpu_ops.zig
   cpu_control.zig
+  cpu_interrupt.zig
   cpu_data.zig
   cpu_string.zig
   main.zig
   cpu_test_harness.zig
-  cpu_tests.zig
-  cpu_tests_data.zig
-  cpu_tests_arithmetic.zig
-  cpu_tests_control.zig
-  cpu_tests_interrupt.zig
-  cpu_tests_string.zig
-  cpu_tests_operand.zig
-  cpu_tests_extra.zig
-  cpu_tests_coverage.zig
-  cpu_tests_coverage_ops.zig
   cpu_test_coverage.zig
-  cpu_tests_sweep.zig
+  cpu_tests.zig
 docs/
   README.md
   Intel_8086_Family_Users_Manual_1979.pdf
@@ -135,7 +128,8 @@ page numbers.
 
 ## Coverage
 
-The tests cover the eight instruction families, both 8-bit and 16-bit operand
+Tests live in the module they exercise, using the shared table-driven harness.
+They cover the eight instruction families, both 8-bit and 16-bit operand
 sizes, every computed flag, the ModR/M addressing modes, memory wrap-around,
 interrupts 0 through 4, string instructions with REP/REPE/REPNE, the port
 bus, and explicit behavioral vectors for every opcode byte. A separate
@@ -153,4 +147,4 @@ See [LICENSE](LICENSE) for the full text.
 - [TigerBeetle TIGER_STYLE.md](https://github.com/tigerbeetle/tigerbeetle/blob/main/docs/TIGER_STYLE.md)
 - [Zig 0.17.1 language reference](https://ziglang.org/documentation/0.17.1/)
 - [Zig 0.17.1 released](https://ziglang.org/news/0.17.1-released/)
-- [Intel 8086/8088 undocumented instructions](https://www.pcjs.org/documents/manuals/intel/8086/)
+- [8086 undocumented instructions](https://www.pcjs.org/documents/manuals/intel/8086/)

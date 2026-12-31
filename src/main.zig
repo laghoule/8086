@@ -1,6 +1,6 @@
 const std = @import("std");
 
-const cpu = @import("cpu");
+const cpu = @import("cpu.zig");
 
 const handler_offset: u16 = 0x0400;
 const handler_segment: u16 = 0x0000;

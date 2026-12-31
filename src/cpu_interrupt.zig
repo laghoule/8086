@@ -1,6 +1,77 @@
 const std = @import("std");
 
-const cpu = @import("cpu");
+const assert = std.debug.assert;
+const cpu = @import("cpu.zig");
+const Cpu = cpu.Cpu;
+const Step = cpu.Step;
+const flag_direction = cpu.flag_direction;
+const flag_interrupt = cpu.flag_interrupt;
+const flag_overflow = cpu.flag_overflow;
+const flag_parity = cpu.flag_parity;
+const flag_sign = cpu.flag_sign;
+const flag_zero = cpu.flag_zero;
+
+pub fn divide_error(cpu_state: *Cpu, start_ip: u16) Step {
+    assert(cpu_state.memory.len == cpu.memory_bytes);
+    // 8086: divide error pushes the address of the faulting instruction.
+    cpu_state.registers.ip = start_ip;
+    cpu_state.trigger_interrupt(0);
+    return .{ .kind = .interrupt, .vector = 0, .fault = true };
+}
+
+// Ref: Intel 8086 Family User's Manual (1979), "Interrupt Instructions",
+// p. 2-46.
+pub fn interrupt(cpu_state: *Cpu, vector: u8) void {
+    assert(cpu_state.memory.len == cpu.memory_bytes);
+    cpu_state.trigger_interrupt(vector);
+}
+
+pub fn interrupt_if_overflow(cpu_state: *Cpu) bool {
+    assert(cpu_state.memory.len == cpu.memory_bytes);
+    if (!cpu_state.flag_get(flag_overflow)) {
+        return false;
+    }
+    cpu_state.trigger_interrupt(4);
+    return true;
+}
+
+// Ref: Intel 8086 Family User's Manual (1979), "Interrupt Procedures",
+// p. 2-26.
+pub fn iret(cpu_state: *Cpu) void {
+    assert(cpu_state.memory.len == cpu.memory_bytes);
+    cpu_state.registers.ip = cpu_state.pop16();
+    cpu_state.registers.cs = cpu_state.pop16();
+    cpu_state.flags_set(cpu_state.pop16());
+}
+
+// Ref: Intel 8086 Family User's Manual (1979), "Flag Transfers", p. 2-32;
+// Table 2-21, p. 2-63.
+pub fn pushf(cpu_state: *Cpu) void {
+    assert(cpu_state.memory.len == cpu.memory_bytes);
+    cpu_state.push16(cpu_state.flags_get());
+}
+
+// Ref: Intel 8086 Family User's Manual (1979), "Flag Transfers", p. 2-32;
+// Table 2-21, p. 2-63.
+pub fn popf(cpu_state: *Cpu) void {
+    assert(cpu_state.memory.len == cpu.memory_bytes);
+    cpu_state.flags_set(cpu_state.pop16());
+}
+
+// Ref: Intel 8086 Family User's Manual (1979), "Flag Transfers", p. 2-32.
+pub fn lahf(cpu_state: *Cpu) void {
+    assert(cpu_state.memory.len == cpu.memory_bytes);
+    cpu_state.set_register8(4, @truncate(cpu_state.flags_get()));
+}
+
+// Ref: Intel 8086 Family User's Manual (1979), "Flag Transfers", p. 2-32.
+pub fn sahf(cpu_state: *Cpu) void {
+    assert(cpu_state.memory.len == cpu.memory_bytes);
+    const ah = cpu_state.get_register8(4);
+    const high = cpu_state.flags_get() & 0xFF00;
+    cpu_state.flags_set(high | @as(u16, ah));
+}
+
 const harness = @import("cpu_test_harness.zig");
 const run_vector = harness.run_vector;
 const TestState = harness.TestState;

@@ -1,6 +1,6 @@
 const std = @import("std");
 
-const cpu = @import("cpu");
+const cpu = @import("cpu.zig");
 
 pub var test_memory: [cpu.memory_bytes]u8 = undefined;
 var expected_memory: [cpu.memory_bytes]u8 = undefined;

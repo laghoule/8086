@@ -203,3 +203,453 @@ fn advance(cpu_state: *const Cpu, index: *u16, bit_width: u8) void {
         index.* +%= step;
     }
 }
+
+const harness = @import("cpu_test_harness.zig");
+const run_vector = harness.run_vector;
+const TestState = harness.TestState;
+const TestVector = harness.TestVector;
+const PortPatch = harness.PortPatch;
+
+fn string_registers(ds: u16, es: u16, si: u16, di: u16, ip: u16) cpu.Registers {
+    return .{ .ds = ds, .es = es, .si = si, .di = di, .ip = ip };
+}
+
+fn string_registers_es_ax(es: u16, di: u16, ax: u16, ip: u16) cpu.Registers {
+    return .{ .es = es, .di = di, .ax = ax, .ip = ip };
+}
+
+fn string_registers_ds_si(ds: u16, si: u16, ip: u16) cpu.Registers {
+    return .{ .ds = ds, .si = si, .ip = ip };
+}
+
+fn string_registers_ds_si_ax(ds: u16, si: u16, ax: u16, ip: u16) cpu.Registers {
+    return .{ .ds = ds, .si = si, .ax = ax, .ip = ip };
+}
+
+fn string_registers_cx(
+    ds: u16,
+    es: u16,
+    si: u16,
+    di: u16,
+    cx: u16,
+    ip: u16,
+) cpu.Registers {
+    return .{ .ds = ds, .es = es, .si = si, .di = di, .cx = cx, .ip = ip };
+}
+
+fn string_registers_es_ax_cx(
+    es: u16,
+    di: u16,
+    ax: u16,
+    cx: u16,
+    ip: u16,
+) cpu.Registers {
+    return .{ .es = es, .di = di, .ax = ax, .cx = cx, .ip = ip };
+}
+
+test "string operations byte and word (part 1)" {
+    {
+        var initial_memory: [32]u8 = @splat(0);
+        initial_memory[0] = 0x5A;
+        initial_memory[0x10] = 0x11;
+        var expected_memory: [32]u8 = @splat(0);
+        expected_memory[0] = 0x5A;
+        expected_memory[0x10] = 0x5A;
+        try run_vector(.{
+            .initial_state = .{
+                .registers = string_registers(0x1, 0x2, 0, 0, 0x100),
+                .memory = initial_memory[0..],
+                .memory_offset = 0x0010,
+            },
+            .opcode_bytes = &.{0xA4},
+            .expected_state = .{
+                .registers = string_registers(0x1, 0x2, 1, 1, 0x101),
+                .memory = expected_memory[0..],
+                .memory_offset = 0x0010,
+            },
+        });
+    }
+}
+
+test "string operations byte and word (part 2)" {
+    {
+        var initial_memory: [32]u8 = @splat(0);
+        initial_memory[0] = 0x34;
+        initial_memory[1] = 0x12;
+        var expected_memory: [32]u8 = @splat(0);
+        expected_memory[0] = 0x34;
+        expected_memory[1] = 0x12;
+        expected_memory[0x10] = 0x34;
+        expected_memory[0x11] = 0x12;
+        try run_vector(.{
+            .initial_state = .{
+                .registers = string_registers(0x1, 0x2, 0, 0, 0x100),
+                .memory = initial_memory[0..],
+                .memory_offset = 0x0010,
+            },
+            .opcode_bytes = &.{0xA5},
+            .expected_state = .{
+                .registers = string_registers(0x1, 0x2, 2, 2, 0x101),
+                .memory = expected_memory[0..],
+                .memory_offset = 0x0010,
+            },
+        });
+    }
+}
+
+test "string operations byte and word (part 3)" {
+    {
+        var initial_memory: [32]u8 = @splat(0);
+        initial_memory[0] = 0x10;
+        initial_memory[0x10] = 0x20;
+        try run_vector(.{
+            .initial_state = .{
+                .registers = string_registers(0x1, 0x2, 0, 0, 0x100),
+                .memory = initial_memory[0..],
+                .memory_offset = 0x0010,
+            },
+            .opcode_bytes = &.{0xA6},
+            .expected_state = .{
+                .registers = string_registers(0x1, 0x2, 1, 1, 0x101),
+                .flags = cpu.flags_reset | cpu.flag_carry |
+                    cpu.flag_sign | cpu.flag_parity,
+                .memory = initial_memory[0..],
+                .memory_offset = 0x0010,
+            },
+        });
+    }
+}
+
+test "string operations byte and word (part 4)" {
+    {
+        var initial_memory: [32]u8 = @splat(0);
+        initial_memory[0] = 0x34;
+        initial_memory[1] = 0x12;
+        initial_memory[0x10] = 0x34;
+        initial_memory[0x11] = 0x12;
+        try run_vector(.{
+            .initial_state = .{
+                .registers = string_registers(0x1, 0x2, 0, 0, 0x100),
+                .memory = initial_memory[0..],
+                .memory_offset = 0x0010,
+            },
+            .opcode_bytes = &.{0xA7},
+            .expected_state = .{
+                .registers = string_registers(0x1, 0x2, 2, 2, 0x101),
+                .flags = cpu.flags_reset | cpu.flag_zero | cpu.flag_parity,
+                .memory = initial_memory[0..],
+                .memory_offset = 0x0010,
+            },
+        });
+    }
+    {
+        var initial_memory: [32]u8 = @splat(0);
+        var expected_memory: [32]u8 = @splat(0);
+        expected_memory[0x10] = 0xAB;
+        try run_vector(.{
+            .initial_state = .{
+                .registers = string_registers_es_ax(0x2, 0, 0xAB, 0x100),
+                .memory = initial_memory[0..],
+                .memory_offset = 0x0010,
+            },
+            .opcode_bytes = &.{0xAA},
+            .expected_state = .{
+                .registers = string_registers_es_ax(0x2, 1, 0xAB, 0x101),
+                .memory = expected_memory[0..],
+                .memory_offset = 0x0010,
+            },
+        });
+    }
+}
+
+test "string operations byte and word (part 5)" {
+    {
+        var initial_memory: [32]u8 = @splat(0);
+        var expected_memory: [32]u8 = @splat(0);
+        expected_memory[0x10] = 0x34;
+        expected_memory[0x11] = 0x12;
+        try run_vector(.{
+            .initial_state = .{
+                .registers = string_registers_es_ax(0x2, 0, 0x1234, 0x100),
+                .memory = initial_memory[0..],
+                .memory_offset = 0x0010,
+            },
+            .opcode_bytes = &.{0xAB},
+            .expected_state = .{
+                .registers = string_registers_es_ax(0x2, 2, 0x1234, 0x101),
+                .memory = expected_memory[0..],
+                .memory_offset = 0x0010,
+            },
+        });
+    }
+    {
+        var initial_memory: [32]u8 = @splat(0);
+        initial_memory[0] = 0xAB;
+        try run_vector(.{
+            .initial_state = .{
+                .registers = string_registers_ds_si(0x1, 0, 0x100),
+                .memory = initial_memory[0..],
+                .memory_offset = 0x0010,
+            },
+            .opcode_bytes = &.{0xAC},
+            .expected_state = .{
+                .registers = string_registers_ds_si_ax(0x1, 1, 0xAB, 0x101),
+                .memory = initial_memory[0..],
+                .memory_offset = 0x0010,
+            },
+        });
+    }
+}
+
+test "string operations byte and word (part 6)" {
+    {
+        var initial_memory: [32]u8 = @splat(0);
+        initial_memory[0] = 0x34;
+        initial_memory[1] = 0x12;
+        try run_vector(.{
+            .initial_state = .{
+                .registers = string_registers_ds_si(0x1, 0, 0x100),
+                .memory = initial_memory[0..],
+                .memory_offset = 0x0010,
+            },
+            .opcode_bytes = &.{0xAD},
+            .expected_state = .{
+                .registers = string_registers_ds_si_ax(0x1, 2, 0x1234, 0x101),
+                .memory = initial_memory[0..],
+                .memory_offset = 0x0010,
+            },
+        });
+    }
+    {
+        var initial_memory: [32]u8 = @splat(0);
+        initial_memory[0x10] = 0x20;
+        try run_vector(.{
+            .initial_state = .{
+                .registers = string_registers_es_ax(0x2, 0, 0x10, 0x100),
+                .memory = initial_memory[0..],
+                .memory_offset = 0x0010,
+            },
+            .opcode_bytes = &.{0xAE},
+            .expected_state = .{
+                .registers = string_registers_es_ax(0x2, 1, 0x10, 0x101),
+                .flags = cpu.flags_reset | cpu.flag_carry |
+                    cpu.flag_sign | cpu.flag_parity,
+                .memory = initial_memory[0..],
+                .memory_offset = 0x0010,
+            },
+        });
+    }
+}
+
+test "string operations byte and word (part 7)" {
+    {
+        var initial_memory: [32]u8 = @splat(0);
+        initial_memory[0x10] = 0x34;
+        initial_memory[0x11] = 0x12;
+        try run_vector(.{
+            .initial_state = .{
+                .registers = string_registers_es_ax(0x2, 0, 0x1234, 0x100),
+                .memory = initial_memory[0..],
+                .memory_offset = 0x0010,
+            },
+            .opcode_bytes = &.{0xAF},
+            .expected_state = .{
+                .registers = string_registers_es_ax(0x2, 2, 0x1234, 0x101),
+                .flags = cpu.flags_reset | cpu.flag_zero | cpu.flag_parity,
+                .memory = initial_memory[0..],
+                .memory_offset = 0x0010,
+            },
+        });
+    }
+}
+
+test "REP and REPE/REPNE string operations (part 1)" {
+    {
+        var initial_memory: [32]u8 = @splat(0);
+        initial_memory[0] = 0x11;
+        initial_memory[1] = 0x22;
+        initial_memory[2] = 0x33;
+        var expected_memory: [32]u8 = @splat(0);
+        expected_memory[0] = 0x11;
+        expected_memory[1] = 0x22;
+        expected_memory[2] = 0x33;
+        expected_memory[0x10] = 0x11;
+        expected_memory[0x11] = 0x22;
+        expected_memory[0x12] = 0x33;
+        try run_vector(.{
+            .initial_state = .{
+                .registers = string_registers_cx(0x1, 0x2, 0, 0, 3, 0x100),
+                .memory = initial_memory[0..],
+                .memory_offset = 0x0010,
+            },
+            .opcode_bytes = &.{ 0xF3, 0xA4 },
+            .expected_state = .{
+                .registers = string_registers_cx(0x1, 0x2, 3, 3, 0, 0x102),
+                .memory = expected_memory[0..],
+                .memory_offset = 0x0010,
+            },
+        });
+    }
+}
+
+test "REP and REPE/REPNE string operations (part 2)" {
+    {
+        var initial_memory: [32]u8 = @splat(0);
+        initial_memory[0] = 0x11;
+        try run_vector(.{
+            .initial_state = .{
+                .registers = string_registers_cx(0x1, 0x2, 0, 0, 0, 0x100),
+                .memory = initial_memory[0..],
+                .memory_offset = 0x0010,
+            },
+            .opcode_bytes = &.{ 0xF3, 0xA4 },
+            .expected_state = .{
+                .registers = string_registers_cx(0x1, 0x2, 0, 0, 0, 0x102),
+                .memory = initial_memory[0..],
+                .memory_offset = 0x0010,
+            },
+        });
+    }
+    {
+        var initial_memory: [32]u8 = @splat(0);
+        var expected_memory: [32]u8 = @splat(0);
+        expected_memory[0x10] = 0x34;
+        expected_memory[0x11] = 0x12;
+        expected_memory[0x12] = 0x34;
+        expected_memory[0x13] = 0x12;
+        try run_vector(.{
+            .initial_state = .{
+                .registers = string_registers_es_ax_cx(0x2, 0, 0x1234, 2, 0x100),
+                .memory = initial_memory[0..],
+                .memory_offset = 0x0010,
+            },
+            .opcode_bytes = &.{ 0xF3, 0xAB },
+            .expected_state = .{
+                .registers = string_registers_es_ax_cx(0x2, 4, 0x1234, 0, 0x102),
+                .memory = expected_memory[0..],
+                .memory_offset = 0x0010,
+            },
+        });
+    }
+}
+
+test "REP and REPE/REPNE string operations (part 3)" {
+    {
+        var initial_memory: [32]u8 = @splat(0);
+        initial_memory[0] = 0x10;
+        initial_memory[1] = 0x20;
+        initial_memory[2] = 0x30;
+        initial_memory[0x10] = 0x10;
+        initial_memory[0x11] = 0x21;
+        initial_memory[0x12] = 0x30;
+        try run_vector(.{
+            .initial_state = .{
+                .registers = string_registers_cx(0x1, 0x2, 0, 0, 3, 0x100),
+                .memory = initial_memory[0..],
+                .memory_offset = 0x0010,
+            },
+            .opcode_bytes = &.{ 0xF3, 0xA6 },
+            .expected_state = .{
+                .registers = string_registers_cx(0x1, 0x2, 2, 2, 1, 0x102),
+                .flags = cpu.flags_reset | cpu.flag_carry |
+                    cpu.flag_auxiliary | cpu.flag_sign | cpu.flag_parity,
+                .memory = initial_memory[0..],
+                .memory_offset = 0x0010,
+            },
+        });
+    }
+}
+
+test "REP and REPE/REPNE string operations (part 4)" {
+    {
+        var initial_memory: [32]u8 = @splat(0);
+        initial_memory[0] = 0x10;
+        initial_memory[1] = 0x20;
+        initial_memory[0x10] = 0x10;
+        initial_memory[0x11] = 0x21;
+        try run_vector(.{
+            .initial_state = .{
+                .registers = string_registers_cx(0x1, 0x2, 0, 0, 2, 0x100),
+                .memory = initial_memory[0..],
+                .memory_offset = 0x0010,
+            },
+            .opcode_bytes = &.{ 0xF2, 0xA6 },
+            .expected_state = .{
+                .registers = string_registers_cx(0x1, 0x2, 1, 1, 1, 0x102),
+                .flags = cpu.flags_reset | cpu.flag_zero | cpu.flag_parity,
+                .memory = initial_memory[0..],
+                .memory_offset = 0x0010,
+            },
+        });
+    }
+}
+
+test "REP and REPE/REPNE string operations (part 5)" {
+    {
+        var initial_memory: [32]u8 = @splat(0);
+        initial_memory[0x10] = 0x55;
+        initial_memory[0x11] = 0x66;
+        try run_vector(.{
+            .initial_state = .{
+                .registers = string_registers_es_ax_cx(0x2, 0, 0x55, 2, 0x100),
+                .memory = initial_memory[0..],
+                .memory_offset = 0x0010,
+            },
+            .opcode_bytes = &.{ 0xF3, 0xAE },
+            .expected_state = .{
+                .registers = string_registers_es_ax_cx(0x2, 2, 0x55, 0, 0x102),
+                .flags = cpu.flags_reset | cpu.flag_carry |
+                    cpu.flag_auxiliary | cpu.flag_sign,
+                .memory = initial_memory[0..],
+                .memory_offset = 0x0010,
+            },
+        });
+    }
+}
+
+test "string direction flag and segment override" {
+    {
+        var initial_memory: [32]u8 = @splat(0);
+        initial_memory[0] = 0x11;
+        initial_memory[2] = 0x22;
+        var expected_memory: [32]u8 = @splat(0);
+        expected_memory[0] = 0x11;
+        expected_memory[2] = 0x22;
+        expected_memory[0x14] = 0x22;
+        try run_vector(.{
+            .initial_state = .{
+                .registers = string_registers(0x1, 0x2, 2, 4, 0x100),
+                .flags = cpu.flags_reset | cpu.flag_direction,
+                .memory = initial_memory[0..],
+                .memory_offset = 0x0010,
+            },
+            .opcode_bytes = &.{0xA4},
+            .expected_state = .{
+                .registers = string_registers(0x1, 0x2, 1, 3, 0x101),
+                .flags = cpu.flags_reset | cpu.flag_direction,
+                .memory = expected_memory[0..],
+                .memory_offset = 0x0010,
+            },
+        });
+    }
+    {
+        var initial_memory: [32]u8 = @splat(0);
+        initial_memory[0] = 0x22;
+        initial_memory[0x10] = 0x30;
+        var expected_memory = initial_memory;
+        expected_memory[0x10] = 0x22;
+        try run_vector(.{
+            .initial_state = .{
+                .registers = string_registers(0x3, 0x2, 0, 0x10, 0x100),
+                .memory = initial_memory[0..],
+                .memory_offset = 0x0020,
+            },
+            .opcode_bytes = &.{ 0x26, 0xA4 },
+            .expected_state = .{
+                .registers = string_registers(0x3, 0x2, 1, 0x11, 0x102),
+                .memory = expected_memory[0..],
+                .memory_offset = 0x0020,
+            },
+        });
+    }
+}

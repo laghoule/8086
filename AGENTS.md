@@ -28,7 +28,7 @@ Read the relevant documents before changing behavior:
 3. `DECISIONS.md` — deliberate choices for aliases, undefined flags, and
    interrupts.
 4. `docs/README.md` — historical Intel manuals and citation convention.
-5. The relevant `src/cpu_*.zig` module and its tests in `src/cpu_tests_*.zig`.
+5. The relevant `src/cpu_*.zig` module, including its colocated tests.
 
 The Intel manuals are in `docs/`. When a manual's behavior is ambiguous, make
 a deterministic decision, document it in `DECISIONS.md`, and add a test.
@@ -154,16 +154,17 @@ simple, and provable code over clever or compact code.
 - ModR/M and operand access: `src/cpu_operand.zig`.
 - Opcode dispatch and ranges: `src/cpu_execute.zig` and
   `src/cpu_ops_support.zig`.
-- ALU, BCD, multiply/divide, shifts/rotates: `src/cpu_arithmetic.zig` and
+- ALU, multiply/divide: `src/cpu_arithmetic.zig`; BCD adjustment:
+  `src/cpu_bcd.zig`; shifts/rotates: `src/cpu_shift.zig`; group application:
   `src/cpu_ops.zig`.
-- Branches, calls, returns, interrupts, flags instructions:
-  `src/cpu_control.zig`.
+- Branches, calls, returns, flags instructions: `src/cpu_control.zig`.
+- Interrupts, IRET, flag transfers: `src/cpu_interrupt.zig`.
 - Moves, stack, segments, LEA/LDS/LES: `src/cpu_data.zig`.
 - String operations and repetition: `src/cpu_string.zig`.
 - Monitor and INT 10h handler: `src/main.zig`.
-- Tests: add vectors to the appropriate `src/cpu_tests_*.zig` file; the
-  aggregator is `src/cpu_tests.zig`. The shared harness is
-  `src/cpu_test_harness.zig`.
+- Tests: add `test` blocks and vectors to the module they exercise. The shared
+  harness is `src/cpu_test_harness.zig`; the coverage helpers are in
+  `src/cpu_test_coverage.zig`; `src/cpu_tests.zig` aggregates the test roots.
 - Architecture and intentional semantic decisions: `ARCHITECTURE.md` and
   `DECISIONS.md`.
 
@@ -176,7 +177,8 @@ simple, and provable code over clever or compact code.
 - Every opcode byte needs a behavioral vector; the 256-byte sweep is only a
   decode-safety check.
 - Preserve the 256-byte opcode sweep and the hand-assembled known-answer test.
-- If you add a test module, register its import in `src/cpu_tests.zig`.
+- Keep tests in the module they exercise; update `src/cpu_tests.zig` only when
+  adding a new test root.
 - Do not hardcode a test count in documentation; the suite changes.
 
 ## CI and supply chain
