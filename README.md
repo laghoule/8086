@@ -39,24 +39,6 @@ zig build test
 
 The executable is produced at `zig-out/bin/monitor`.
 
-## CI and release builds
-
-`.github/workflows/ci.yml` runs the tests on Ubuntu, Windows, and macOS, then
-cross-compiles `monitor` in `ReleaseSafe` mode for Linux and Windows on both
-`x86_64` and `aarch64`, and for macOS on `aarch64` only. Linux binaries use
-the static `musl` ABI.
-
-Pushes of tags matching `v*` publish the five binaries, `SHA256SUMS`, and
-GitHub build-provenance attestations. The workflow pins every action to a
-full commit SHA, disables credential persistence during checkout, uses
-least-privilege permissions, and verifies the official Zig 0.17.1 archive
-against its published SHA-256 before use.
-
-```sh
-sha256sum --check SHA256SUMS
-gh attestation verify monitor-x86_64-linux --repo <owner>/<repo>
-```
-
 ## Run the monitor
 
 ```sh
@@ -91,6 +73,7 @@ build.zig.zon
 ARCHITECTURE.md
 DECISIONS.md
 README.md
+CONTRIBUTING.md
 AGENTS.md
 src/
   cpu.zig
@@ -121,7 +104,8 @@ docs/
 
 `ARCHITECTURE.md` contains the structure diagram and the decode flow.
 `DECISIONS.md` documents the choices for undocumented instructions, undefined
-flags, and interrupts. `AGENTS.md` contains the conventions and invariants for
+flags, and interrupts. `CONTRIBUTING.md` covers validation, CI, and releases.
+`AGENTS.md` contains the conventions and invariants for
 AI coding agents. `docs/README.md` indexes the historical Intel manuals and
 their sources; implementation comments cite the relevant sections and printed
 page numbers.

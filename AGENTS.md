@@ -28,7 +28,8 @@ Read the relevant documents before changing behavior:
 3. `DECISIONS.md` — deliberate choices for aliases, undefined flags, and
    interrupts.
 4. `docs/README.md` — historical Intel manuals and citation convention.
-5. The relevant `src/cpu_*.zig` module, including its colocated tests.
+5. `CONTRIBUTING.md` — validation, CI, and release workflow.
+6. The relevant `src/cpu_*.zig` module, including its colocated tests.
 
 The Intel manuals are in `docs/`. When a manual's behavior is ambiguous, make
 a deterministic decision, document it in `DECISIONS.md`, and add a test.
