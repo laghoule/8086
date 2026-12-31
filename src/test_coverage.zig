@@ -1,5 +1,5 @@
 const cpu = @import("cpu.zig");
-const harness = @import("cpu_test_harness.zig");
+const harness = @import("test_harness.zig");
 const run_vector = harness.run_vector;
 const PortPatch = harness.PortPatch;
 

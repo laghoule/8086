@@ -2,7 +2,7 @@ const std = @import("std");
 
 const assert = std.debug.assert;
 const cpu = @import("cpu.zig");
-const arithmetic = @import("cpu_arithmetic.zig");
+const arithmetic = @import("arithmetic.zig");
 const Cpu = cpu.Cpu;
 
 pub const Repeat = enum {
@@ -178,7 +178,7 @@ pub fn write_register16(cpu_state: *Cpu, modrm: ModRM, value: u16) void {
     cpu_state.set_register16(modrm.reg, value);
 }
 
-const harness = @import("cpu_test_harness.zig");
+const harness = @import("test_harness.zig");
 const run_vector = harness.run_vector;
 const TestState = harness.TestState;
 const TestVector = harness.TestVector;
@@ -515,7 +515,7 @@ test "illegal ModRM forms" {
     }
 }
 
-const cov = @import("cpu_test_coverage.zig");
+const cov = @import("test_coverage.zig");
 
 const segment_override_vectors = [_]cov.Vector{
     .{

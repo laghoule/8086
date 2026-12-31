@@ -164,7 +164,7 @@ pub fn wait(_: *Cpu) void {
     // is no TEST pin to stall on, so the instruction is a no-op.
 }
 
-const harness = @import("cpu_test_harness.zig");
+const harness = @import("test_harness.zig");
 const run_vector = harness.run_vector;
 const TestState = harness.TestState;
 const TestVector = harness.TestVector;
@@ -565,7 +565,7 @@ test "flags, wait, halt and lock (part 2)" {
     });
 }
 
-const cov = @import("cpu_test_coverage.zig");
+const cov = @import("test_coverage.zig");
 
 const jcc_alias_coverage_vectors = [_]cov.Vector{
     cov.case_reset(&.{ 0x61, 0x05 }, cov.ip(0x100), cov.ip(0x107)),

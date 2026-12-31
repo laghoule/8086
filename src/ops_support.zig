@@ -2,14 +2,14 @@ const std = @import("std");
 
 const assert = std.debug.assert;
 const cpu = @import("cpu.zig");
-const operand = @import("cpu_operand.zig");
-const arithmetic = @import("cpu_arithmetic.zig");
-const bcd = @import("cpu_bcd.zig");
-const shift = @import("cpu_shift.zig");
-const control = @import("cpu_control.zig");
-const interrupts = @import("cpu_interrupt.zig");
-const data = @import("cpu_data.zig");
-const ops = @import("cpu_ops.zig");
+const operand = @import("operand.zig");
+const arithmetic = @import("arithmetic.zig");
+const bcd = @import("bcd.zig");
+const shift = @import("shift.zig");
+const control = @import("control.zig");
+const interrupts = @import("interrupt.zig");
+const data = @import("data.zig");
+const ops = @import("ops.zig");
 const Cpu = cpu.Cpu;
 const CpuError = cpu.CpuError;
 const Step = cpu.Step;
@@ -341,7 +341,7 @@ pub fn execute_group5(cpu_state: *Cpu, prefix: Prefix) CpuError!Step {
     }
 }
 
-const harness = @import("cpu_test_harness.zig");
+const harness = @import("test_harness.zig");
 const run_vector = harness.run_vector;
 const TestState = harness.TestState;
 const TestVector = harness.TestVector;
@@ -571,7 +571,7 @@ test "PUSH and POP group encodings and word INC DEC" {
     });
 }
 
-const cov = @import("cpu_test_coverage.zig");
+const cov = @import("test_coverage.zig");
 const carry = cpu.flags_reset | cpu.flag_carry;
 
 const inc_dec_coverage_vectors = [_]cov.Vector{

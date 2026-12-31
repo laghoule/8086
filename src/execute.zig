@@ -2,14 +2,14 @@ const std = @import("std");
 
 const assert = std.debug.assert;
 const cpu = @import("cpu.zig");
-const operand = @import("cpu_operand.zig");
-const arithmetic = @import("cpu_arithmetic.zig");
-const bcd = @import("cpu_bcd.zig");
-const control = @import("cpu_control.zig");
-const interrupts = @import("cpu_interrupt.zig");
-const data = @import("cpu_data.zig");
-const ops = @import("cpu_ops.zig");
-const string = @import("cpu_string.zig");
+const operand = @import("operand.zig");
+const arithmetic = @import("arithmetic.zig");
+const bcd = @import("bcd.zig");
+const control = @import("control.zig");
+const interrupts = @import("interrupt.zig");
+const data = @import("data.zig");
+const ops = @import("ops.zig");
+const string = @import("string.zig");
 const Cpu = cpu.Cpu;
 const CpuError = cpu.CpuError;
 const Step = cpu.Step;
@@ -17,9 +17,9 @@ const Prefix = operand.Prefix;
 const bit_width_8 = arithmetic.bit_width_8;
 const bit_width_16 = arithmetic.bit_width_16;
 
-const prefix_decode = @import("cpu_prefix.zig");
+const prefix_decode = @import("prefix.zig");
 const fetch_prefixes = prefix_decode.fetch_prefixes;
-const support = @import("cpu_ops_support.zig");
+const support = @import("ops_support.zig");
 const arithmetic_region = support.arithmetic_region;
 const execute_00_3f = support.execute_00_3f;
 const execute_move_rm_register = support.execute_move_rm_register;
@@ -613,7 +613,7 @@ fn execute_f0_ff(
     }
 }
 
-const harness = @import("cpu_test_harness.zig");
+const harness = @import("test_harness.zig");
 const run_vector = harness.run_vector;
 const TestState = harness.TestState;
 const TestVector = harness.TestVector;

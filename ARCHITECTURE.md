@@ -76,7 +76,7 @@ Cpu.step()
          yes: push FLAGS/CS/IP, vector 1
 ```
 
-The top-level switch is in `src/cpu_execute.zig`. Its ranges are split into
+The top-level switch is in `src/execute.zig`. Its ranges are split into
 functions shorter than 70 lines; every function keeps an
 `else => error.IllegalOpcode`, even though the original 8086 has no true
 illegal-opcode exception. Every useful byte is handled, including the
@@ -134,22 +134,22 @@ The NMI is injected by `Cpu.request_nmi()` and wakes `HLT`.
 | File | Responsibility |
 | --- | --- |
 | `src/cpu.zig` | state, memory, port bus, flags, `step` |
-| `src/cpu_prefix.zig` | bounded prefix decoding |
-| `src/cpu_execute.zig` | main switch and opcode ranges |
-| `src/cpu_ops_support.zig` | groups, shifts, and support operations |
-| `src/cpu_operand.zig` | ModR/M decoding and operand access |
-| `src/cpu_arithmetic.zig` | ALU, multiply, divide |
-| `src/cpu_bcd.zig` | BCD adjustment instructions |
-| `src/cpu_shift.zig` | shifts, rotates, SETMO/SETMOC |
-| `src/cpu_ops.zig` | arithmetic and logic group application |
-| `src/cpu_control.zig` | jumps, calls, returns, flags |
-| `src/cpu_interrupt.zig` | interrupts, IRET, flag transfers |
-| `src/cpu_data.zig` | moves, stack, segments, LEA/LDS/LES |
-| `src/cpu_string.zig` | string instructions and repetition |
+| `src/prefix.zig` | bounded prefix decoding |
+| `src/execute.zig` | main switch and opcode ranges |
+| `src/ops_support.zig` | groups, shifts, and support operations |
+| `src/operand.zig` | ModR/M decoding and operand access |
+| `src/arithmetic.zig` | ALU, multiply, divide |
+| `src/bcd.zig` | BCD adjustment instructions |
+| `src/shift.zig` | shifts, rotates, SETMO/SETMOC |
+| `src/ops.zig` | arithmetic and logic group application |
+| `src/control.zig` | jumps, calls, returns, flags |
+| `src/interrupt.zig` | interrupts, IRET, flag transfers |
+| `src/data.zig` | moves, stack, segments, LEA/LDS/LES |
+| `src/string.zig` | string instructions and repetition |
 | `src/main.zig` | monitor and INT 10h handler |
-| `src/cpu_test_harness.zig` | shared test-vector harness |
-| `src/cpu_test_coverage.zig` | shared opcode-coverage helpers |
-| `src/cpu_tests.zig` | test-root aggregator |
+| `src/test_harness.zig` | shared test-vector harness |
+| `src/test_coverage.zig` | shared opcode-coverage helpers |
+| `src/tests.zig` | test-root aggregator |
 
 ## Monitor loop
 

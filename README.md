@@ -94,22 +94,22 @@ README.md
 AGENTS.md
 src/
   cpu.zig
-  cpu_prefix.zig
-  cpu_execute.zig
-  cpu_ops_support.zig
-  cpu_operand.zig
-  cpu_arithmetic.zig
-  cpu_bcd.zig
-  cpu_shift.zig
-  cpu_ops.zig
-  cpu_control.zig
-  cpu_interrupt.zig
-  cpu_data.zig
-  cpu_string.zig
+  prefix.zig
+  execute.zig
+  ops_support.zig
+  operand.zig
+  arithmetic.zig
+  bcd.zig
+  shift.zig
+  ops.zig
+  control.zig
+  interrupt.zig
+  data.zig
+  string.zig
   main.zig
-  cpu_test_harness.zig
-  cpu_test_coverage.zig
-  cpu_tests.zig
+  test_harness.zig
+  test_coverage.zig
+  tests.zig
 docs/
   README.md
   Intel_8086_Family_Users_Manual_1979.pdf

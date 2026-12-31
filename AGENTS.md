@@ -150,21 +150,21 @@ simple, and provable code over clever or compact code.
 ## Where changes belong
 
 - State, flags, memory, ports, `Cpu.step()`: `src/cpu.zig`.
-- Prefixes and their bounds: `src/cpu_prefix.zig`.
-- ModR/M and operand access: `src/cpu_operand.zig`.
-- Opcode dispatch and ranges: `src/cpu_execute.zig` and
-  `src/cpu_ops_support.zig`.
-- ALU, multiply/divide: `src/cpu_arithmetic.zig`; BCD adjustment:
-  `src/cpu_bcd.zig`; shifts/rotates: `src/cpu_shift.zig`; group application:
-  `src/cpu_ops.zig`.
-- Branches, calls, returns, flags instructions: `src/cpu_control.zig`.
-- Interrupts, IRET, flag transfers: `src/cpu_interrupt.zig`.
-- Moves, stack, segments, LEA/LDS/LES: `src/cpu_data.zig`.
-- String operations and repetition: `src/cpu_string.zig`.
+- Prefixes and their bounds: `src/prefix.zig`.
+- ModR/M and operand access: `src/operand.zig`.
+- Opcode dispatch and ranges: `src/execute.zig` and
+  `src/ops_support.zig`.
+- ALU, multiply/divide: `src/arithmetic.zig`; BCD adjustment:
+  `src/bcd.zig`; shifts/rotates: `src/shift.zig`; group application:
+  `src/ops.zig`.
+- Branches, calls, returns, flags instructions: `src/control.zig`.
+- Interrupts, IRET, flag transfers: `src/interrupt.zig`.
+- Moves, stack, segments, LEA/LDS/LES: `src/data.zig`.
+- String operations and repetition: `src/string.zig`.
 - Monitor and INT 10h handler: `src/main.zig`.
 - Tests: add `test` blocks and vectors to the module they exercise. The shared
-  harness is `src/cpu_test_harness.zig`; the coverage helpers are in
-  `src/cpu_test_coverage.zig`; `src/cpu_tests.zig` aggregates the test roots.
+  harness is `src/test_harness.zig`; the coverage helpers are in
+  `src/test_coverage.zig`; `src/tests.zig` aggregates the test roots.
 - Architecture and intentional semantic decisions: `ARCHITECTURE.md` and
   `DECISIONS.md`.
 
@@ -177,7 +177,7 @@ simple, and provable code over clever or compact code.
 - Every opcode byte needs a behavioral vector; the 256-byte sweep is only a
   decode-safety check.
 - Preserve the 256-byte opcode sweep and the hand-assembled known-answer test.
-- Keep tests in the module they exercise; update `src/cpu_tests.zig` only when
+- Keep tests in the module they exercise; update `src/tests.zig` only when
   adding a new test root.
 - Do not hardcode a test count in documentation; the suite changes.
 

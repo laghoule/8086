@@ -410,7 +410,7 @@ pub const Cpu = struct {
     }
 
     fn decode_and_execute(self: *Cpu) CpuError!Step {
-        return @import("cpu_execute.zig").execute(self);
+        return @import("execute.zig").execute(self);
     }
 };
 
@@ -425,7 +425,7 @@ test "physical address wraps at twenty bits" {
     try std.testing.expectEqual(@as(u32, 0x1F000), Cpu.physical_address(0x1000, 0xF000));
 }
 
-const harness = @import("cpu_test_harness.zig");
+const harness = @import("test_harness.zig");
 const run_vector = harness.run_vector;
 const TestState = harness.TestState;
 const TestVector = harness.TestVector;

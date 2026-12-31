@@ -2,7 +2,7 @@ const std = @import("std");
 
 const assert = std.debug.assert;
 const cpu = @import("cpu.zig");
-const operand = @import("cpu_operand.zig");
+const operand = @import("operand.zig");
 const Cpu = cpu.Cpu;
 const CpuError = cpu.CpuError;
 const Prefix = operand.Prefix;
@@ -47,7 +47,7 @@ pub fn fetch_prefixes(cpu_state: *Cpu) CpuError!DecodedOpcode {
     return error.PrefixTooLong;
 }
 
-const harness = @import("cpu_test_harness.zig");
+const harness = @import("test_harness.zig");
 const run_vector = harness.run_vector;
 const TestState = harness.TestState;
 const TestVector = harness.TestVector;

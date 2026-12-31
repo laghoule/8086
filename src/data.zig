@@ -2,8 +2,8 @@ const std = @import("std");
 
 const assert = std.debug.assert;
 const cpu = @import("cpu.zig");
-const operand = @import("cpu_operand.zig");
-const arithmetic = @import("cpu_arithmetic.zig");
+const operand = @import("operand.zig");
+const arithmetic = @import("arithmetic.zig");
 const Cpu = cpu.Cpu;
 const ModRM = operand.ModRM;
 
@@ -200,7 +200,7 @@ pub fn cwd(cpu_state: *Cpu) void {
         0x0000;
 }
 
-const harness = @import("cpu_test_harness.zig");
+const harness = @import("test_harness.zig");
 const run_vector = harness.run_vector;
 const TestState = harness.TestState;
 const TestVector = harness.TestVector;
@@ -619,7 +619,7 @@ test "MOV CS exists on the original 8086" {
     });
 }
 
-const cov = @import("cpu_test_coverage.zig");
+const cov = @import("test_coverage.zig");
 
 const stack_coverage_vectors = [_]cov.Vector{
     cov.stack_push_case(&.{0x51}, 1, 0x1111, &.{ 0x11, 0x11 }),

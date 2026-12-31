@@ -2,7 +2,7 @@ const std = @import("std");
 
 const assert = std.debug.assert;
 const cpu = @import("cpu.zig");
-const arithmetic = @import("cpu_arithmetic.zig");
+const arithmetic = @import("arithmetic.zig");
 const Cpu = cpu.Cpu;
 const flag_auxiliary = cpu.flag_auxiliary;
 const flag_carry = cpu.flag_carry;
@@ -157,7 +157,7 @@ fn shift_step(
     };
 }
 
-const harness = @import("cpu_test_harness.zig");
+const harness = @import("test_harness.zig");
 const run_vector = harness.run_vector;
 const TestState = harness.TestState;
 const TestVector = harness.TestVector;

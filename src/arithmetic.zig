@@ -265,7 +265,7 @@ pub fn signed_divide(cpu_state: *Cpu, operand: u16, bit_width: u8) bool {
     return true;
 }
 
-const harness = @import("cpu_test_harness.zig");
+const harness = @import("test_harness.zig");
 const run_vector = harness.run_vector;
 const TestState = harness.TestState;
 const TestVector = harness.TestVector;

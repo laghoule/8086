@@ -2,8 +2,8 @@ const std = @import("std");
 
 const assert = std.debug.assert;
 const cpu = @import("cpu.zig");
-const operand = @import("cpu_operand.zig");
-const arithmetic = @import("cpu_arithmetic.zig");
+const operand = @import("operand.zig");
+const arithmetic = @import("arithmetic.zig");
 const Cpu = cpu.Cpu;
 const ModRM = operand.ModRM;
 const bit_width_8 = arithmetic.bit_width_8;
@@ -353,7 +353,7 @@ pub fn group3(
     }
 }
 
-const harness = @import("cpu_test_harness.zig");
+const harness = @import("test_harness.zig");
 const run_vector = harness.run_vector;
 const TestState = harness.TestState;
 const TestVector = harness.TestVector;
@@ -422,7 +422,7 @@ test "TEST family sets logic flags without writing" {
     });
 }
 
-const cov = @import("cpu_test_coverage.zig");
+const cov = @import("test_coverage.zig");
 const parity = cpu.flags_reset | cpu.flag_parity;
 const carry = cpu.flags_reset | cpu.flag_carry;
 

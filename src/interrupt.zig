@@ -72,7 +72,7 @@ pub fn sahf(cpu_state: *Cpu) void {
     cpu_state.flags_set(high | @as(u16, ah));
 }
 
-const harness = @import("cpu_test_harness.zig");
+const harness = @import("test_harness.zig");
 const run_vector = harness.run_vector;
 const TestState = harness.TestState;
 const TestVector = harness.TestVector;

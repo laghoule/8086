@@ -2,8 +2,8 @@ const std = @import("std");
 
 const assert = std.debug.assert;
 const cpu = @import("cpu.zig");
-const arithmetic = @import("cpu_arithmetic.zig");
-const operand = @import("cpu_operand.zig");
+const arithmetic = @import("arithmetic.zig");
+const operand = @import("operand.zig");
 const Cpu = cpu.Cpu;
 const Prefix = operand.Prefix;
 const Repeat = operand.Repeat;
@@ -204,7 +204,7 @@ fn advance(cpu_state: *const Cpu, index: *u16, bit_width: u8) void {
     }
 }
 
-const harness = @import("cpu_test_harness.zig");
+const harness = @import("test_harness.zig");
 const run_vector = harness.run_vector;
 const TestState = harness.TestState;
 const TestVector = harness.TestVector;
