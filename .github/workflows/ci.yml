@@ -1,0 +1,241 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  ZIG_VERSION: "0.17.1"
+  ZIG_BASE_URL: "https://ziglang.org/download"
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            zig_asset: zig-x86_64-linux-0.17.1.tar.xz
+            zig_sha256: 3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a
+            zig_dir: zig-x86_64-linux-0.17.1
+            zig_format: tarxz
+          - os: windows-2022
+            zig_asset: zig-x86_64-windows-0.17.1.zip
+            zig_sha256: b03f477a1943673e02aca0f570e8030dffd536ce1f45cbc4d3326ec31159562e
+            zig_dir: zig-x86_64-windows-0.17.1
+            zig_format: zip
+          - os: macos-14
+            zig_asset: zig-x86_64-macos-0.17.1.tar.xz
+            zig_sha256: 9af07b20319fbd0c92ee46ad23e81d6a782b1aaea2cfb8dcbff35f1d2c7ddbb7
+            zig_dir: zig-x86_64-macos-0.17.1
+            zig_format: tarxz
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          submodules: false
+
+      - name: Install Zig (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        env:
+          ZIG_ASSET: ${{ matrix.zig_asset }}
+          ZIG_SHA256: ${{ matrix.zig_sha256 }}
+          ZIG_DIR: ${{ matrix.zig_dir }}
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/$ZIG_ASSET"
+          curl --fail --location --proto '=https' --tlsv1.2 --retry 3 \
+            "$ZIG_BASE_URL/$ZIG_VERSION/$ZIG_ASSET" --output "$archive"
+          if command -v sha256sum >/dev/null 2>&1; then
+            echo "$ZIG_SHA256  $archive" | sha256sum --check
+          else
+            echo "$ZIG_SHA256  $archive" | shasum -a 256 --check
+          fi
+          tar -xJf "$archive" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/$ZIG_DIR" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/$ZIG_DIR/zig" version
+
+      - name: Install Zig (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          ZIG_ASSET: ${{ matrix.zig_asset }}
+          ZIG_SHA256: ${{ matrix.zig_sha256 }}
+          ZIG_DIR: ${{ matrix.zig_dir }}
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP $env:ZIG_ASSET
+          curl.exe --fail --location --proto '=https' --tlsv1.2 --retry 3 `
+            "$env:ZIG_BASE_URL/$env:ZIG_VERSION/$env:ZIG_ASSET" --output $archive
+          $actual = (Get-FileHash -Algorithm SHA256 -Path $archive).Hash.ToLowerInvariant()
+          if ($actual -ne $env:ZIG_SHA256) {
+            throw "Zig checksum mismatch: $actual"
+          }
+          Expand-Archive -Path $archive -DestinationPath $env:RUNNER_TEMP -Force
+          $zigDir = Join-Path $env:RUNNER_TEMP $env:ZIG_DIR
+          Add-Content -Path $env:GITHUB_PATH -Value $zigDir
+          & (Join-Path $zigDir 'zig.exe') version
+
+      - name: Run CPU tests
+        shell: bash
+        run: zig build test --summary all
+
+      - name: Build native monitor
+        shell: bash
+        run: zig build --summary all
+
+  build:
+    name: Build (${{ matrix.target }})
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-linux-musl
+            artifact_file: monitor-x86_64-linux
+            binary: monitor
+          - target: aarch64-linux-musl
+            artifact_file: monitor-aarch64-linux
+            binary: monitor
+          - target: x86_64-windows
+            artifact_file: monitor-x86_64-windows.exe
+            binary: monitor.exe
+          - target: aarch64-windows
+            artifact_file: monitor-aarch64-windows.exe
+            binary: monitor.exe
+          - target: x86_64-macos
+            artifact_file: monitor-x86_64-macos
+            binary: monitor
+          - target: aarch64-macos
+            artifact_file: monitor-aarch64-macos
+            binary: monitor
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          submodules: false
+
+      - name: Install Zig
+        shell: bash
+        env:
+          ZIG_ASSET: zig-x86_64-linux-0.17.1.tar.xz
+          ZIG_SHA256: 3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a
+          ZIG_DIR: zig-x86_64-linux-0.17.1
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/$ZIG_ASSET"
+          curl --fail --location --proto '=https' --tlsv1.2 --retry 3 \
+            "$ZIG_BASE_URL/$ZIG_VERSION/$ZIG_ASSET" --output "$archive"
+          echo "$ZIG_SHA256  $archive" | sha256sum --check
+          tar -xJf "$archive" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/$ZIG_DIR" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/$ZIG_DIR/zig" version
+
+      - name: Build release binary
+        shell: bash
+        run: |
+          set -euo pipefail
+          zig build -Doptimize=ReleaseSafe \
+            -Dtarget='${{ matrix.target }}' \
+            --prefix dist
+
+      - name: Package artifact
+        shell: bash
+        env:
+          ARTIFACT_FILE: ${{ matrix.artifact_file }}
+          BINARY: ${{ matrix.binary }}
+        run: |
+          set -euo pipefail
+          test -f "dist/bin/$BINARY"
+          mkdir -p artifact
+          cp "dist/bin/$BINARY" "artifact/$ARTIFACT_FILE"
+          chmod 0755 "artifact/$ARTIFACT_FILE"
+          (
+            cd artifact
+            sha256sum "$ARTIFACT_FILE" > "SHA256SUMS-$ARTIFACT_FILE"
+          )
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ matrix.artifact_file }}
+          path: artifact/
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    name: Publish tagged release
+    needs: [test, build]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: monitor-*
+          path: release
+          merge-multiple: true
+          digest-mismatch: error
+
+      - name: Verify artifacts and write checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release
+          for checksum in SHA256SUMS-monitor-*; do
+            sha256sum --check "$checksum"
+          done
+          rm -f SHA256SUMS-monitor-*
+          chmod 0755 monitor-*
+          sha256sum monitor-* > SHA256SUMS
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: release/monitor-*
+
+      - name: Publish release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          files=(release/SHA256SUMS release/monitor-*)
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${files[@]}" --clobber
+          else
+            gh release create "$TAG" "${files[@]}" \
+              --verify-tag \
+              --generate-notes \
+              --title "$TAG"
+          fi

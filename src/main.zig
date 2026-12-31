@@ -1,0 +1,156 @@
+const std = @import("std");
+
+const cpu = @import("cpu");
+
+const handler_offset: u16 = 0x0400;
+const handler_segment: u16 = 0x0000;
+const program_segment: u16 = 0x1000;
+const program_offset: u16 = 0x0000;
+const stack_segment: u16 = 0x0000;
+const stack_pointer: u16 = 0xFFFE;
+const output_port: u16 = 0x00E9;
+const cycle_count_max: u32 = 10_000_000;
+
+/// 8086: INT 10h teletype, AH=0Eh.
+///
+/// The handler compares AH with 0Eh, sends AL to the monitor's output port,
+/// and returns with IRET. IRET is what makes the 8086 restore FLAGS, CS and
+/// IP atomically after an interrupt.
+const handler_bytes = [_]u8{
+    0x80, 0xFC, 0x0E, // CMP AH, 0Eh
+    0x75, 0x02, // JNE +2 (to IRET)
+    0xE6, 0xE9, // OUT 0E9h, AL
+    0xCF, // IRET
+};
+
+const demo_message = "Hello from the Intel 8086!\n";
+
+pub fn main(init: std.process.Init) !void {
+    const allocator = init.gpa;
+    const memory = try allocator.alloc(u8, cpu.memory_bytes);
+    defer allocator.free(memory);
+    @memset(memory, 0);
+
+    const args = try init.minimal.args.toSlice(init.arena.allocator());
+    if (args.len > 2) {
+        std.debug.print("usage: monitor [program.bin]\n", .{});
+        return error.TooManyArguments;
+    }
+
+    install_handler(memory);
+    if (args.len == 2) {
+        try load_program(init, memory, args[1]);
+    } else {
+        load_demo_program(memory);
+    }
+
+    var state = cpu.Cpu.init(memory);
+    state.registers.cs = program_segment;
+    state.registers.ip = program_offset;
+    state.registers.ss = stack_segment;
+    state.registers.sp = stack_pointer;
+
+    var cycle_count: u32 = 0;
+    while (cycle_count < cycle_count_max) : (cycle_count += 1) {
+        const step = state.step() catch |err| {
+            std.debug.print(
+                "monitor: CPU stopped at {x:04}:{x:04}: {s}\n",
+                .{ state.registers.cs, state.registers.ip, @errorName(err) },
+            );
+            return err;
+        };
+        try flush_output(init, &state);
+        if (step.kind == .halted) {
+            return;
+        }
+        if (step.kind == .interrupt and step.vector == 0) {
+            std.debug.print(
+                "monitor: divide error at {x:04}:{x:04}\n",
+                .{ state.registers.cs, state.registers.ip },
+            );
+            return error.DivideError;
+        }
+    }
+    std.debug.print("monitor: cycle limit reached\n", .{});
+    return error.CycleLimitReached;
+}
+
+// Ref: Intel 8086 Family User's Manual (1979), "Interrupt Pointer Table",
+// p. 2-25, and "Interrupt Procedures", p. 2-26.
+fn install_handler(memory: []u8) void {
+    const handler_physical = cpu.Cpu.physical_address(
+        handler_segment,
+        handler_offset,
+    );
+    const handler_address: usize = @intCast(handler_physical);
+    @memcpy(
+        memory[handler_address..][0..handler_bytes.len],
+        handler_bytes[0..],
+    );
+
+    // 8086: vector 10h occupies bytes 00040h..00043h, little-endian.
+    const vector_physical = cpu.Cpu.physical_address(0, 0x0010 * 4);
+    const vector_address: usize = @intCast(vector_physical);
+    memory[vector_address] = @truncate(handler_offset);
+    memory[vector_address + 1] = @truncate(handler_offset >> 8);
+    memory[vector_address + 2] = @truncate(handler_segment);
+    memory[vector_address + 3] = @truncate(handler_segment >> 8);
+    assert_handler_bytes(memory);
+}
+
+fn assert_handler_bytes(memory: []const u8) void {
+    const handler_physical = cpu.Cpu.physical_address(
+        handler_segment,
+        handler_offset,
+    );
+    const handler_address: usize = @intCast(handler_physical);
+    std.debug.assert(memory[handler_address + 3] == 0x75);
+    std.debug.assert(memory[handler_address + 7] == 0xCF);
+}
+
+fn load_demo_program(memory: []u8) void {
+    var address: usize = @intCast(cpu.Cpu.physical_address(
+        program_segment,
+        program_offset,
+    ));
+    for (demo_message) |character| {
+        memory[address] = 0xB4; // MOV AH, 0Eh
+        memory[address + 1] = 0x0E;
+        memory[address + 2] = 0xB0; // MOV AL, character
+        memory[address + 3] = character;
+        memory[address + 4] = 0xCD; // INT 10h
+        memory[address + 5] = 0x10;
+        address += 6;
+    }
+    memory[address] = 0xF4; // HLT
+}
+
+fn load_program(init: std.process.Init, memory: []u8, path: []const u8) !void {
+    const program_physical = cpu.Cpu.physical_address(
+        program_segment,
+        program_offset,
+    );
+    const program_address: usize = @intCast(program_physical);
+    const program_bytes = try std.Io.Dir.cwd().readFileAlloc(
+        init.io,
+        path,
+        init.gpa,
+        .limited(memory.len - program_address),
+    );
+    defer init.gpa.free(program_bytes);
+    @memcpy(memory[program_address..][0..program_bytes.len], program_bytes);
+}
+
+fn flush_output(init: std.process.Init, state: *cpu.Cpu) !void {
+    const output = state.ports.read8(output_port);
+    if (output == 0) {
+        return;
+    }
+    state.ports.write8(output_port, 0);
+    var byte: [1]u8 = .{output};
+    try std.Io.File.writeStreamingAll(
+        std.Io.File.stdout(),
+        init.io,
+        byte[0..],
+    );
+}

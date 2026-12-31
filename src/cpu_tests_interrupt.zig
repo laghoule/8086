@@ -1,0 +1,301 @@
+const std = @import("std");
+
+const cpu = @import("cpu");
+const harness = @import("cpu_test_harness.zig");
+const run_vector = harness.run_vector;
+const TestState = harness.TestState;
+const TestVector = harness.TestVector;
+const PortPatch = harness.PortPatch;
+
+test "INT, INT3, INTO and IRET" {
+    try run_vector(.{
+        .initial_state = .{
+            .registers = .{
+                .cs = 0x0000,
+                .ip = 0x0100,
+                .ss = 0x4000,
+                .sp = 0x1000,
+            },
+            .flags = cpu.flags_reset |
+                cpu.flag_carry |
+                cpu.flag_interrupt |
+                cpu.flag_trap,
+            .memory = &.{ 0x00, 0x20, 0x00, 0x30 },
+            .memory_offset = 0x0040,
+        },
+        .opcode_bytes = &.{ 0xCD, 0x10 },
+        .expected_state = .{
+            .registers = .{
+                .cs = 0x3000,
+                .ip = 0x2000,
+                .ss = 0x4000,
+                .sp = 0x0FFA,
+            },
+            .flags = cpu.flags_reset | cpu.flag_carry,
+            .memory = &.{ 0x02, 0x01, 0x00, 0x00, 0x03, 0xF3 },
+            .memory_offset = 0x40FFA,
+        },
+        .expected_step = .{ .kind = .interrupt, .vector = 0x10 },
+    });
+    try run_vector(.{
+        .initial_state = .{
+            .registers = .{
+                .cs = 0x0000,
+                .ip = 0x0100,
+                .ss = 0x4000,
+                .sp = 0x1000,
+            },
+            .flags = cpu.flags_reset | cpu.flag_carry,
+            .memory = &.{ 0x22, 0x22, 0x33, 0x33 },
+            .memory_offset = 0x000C,
+        },
+        .opcode_bytes = &.{0xCC},
+        .expected_state = .{
+            .registers = .{
+                .cs = 0x3333,
+                .ip = 0x2222,
+                .ss = 0x4000,
+                .sp = 0x0FFA,
+            },
+            .flags = cpu.flags_reset | cpu.flag_carry,
+            .memory = &.{ 0x01, 0x01, 0x00, 0x00, 0x03, 0xF0 },
+            .memory_offset = 0x40FFA,
+        },
+        .expected_step = .{ .kind = .interrupt, .vector = 3 },
+    });
+    try run_vector(.{
+        .initial_state = .{
+            .registers = .{
+                .cs = 0x0000,
+                .ip = 0x0100,
+                .ss = 0x4000,
+                .sp = 0x1000,
+            },
+            .flags = cpu.flags_reset | cpu.flag_overflow,
+            .memory = &.{ 0x34, 0x12, 0x78, 0x56 },
+            .memory_offset = 0x0010,
+        },
+        .opcode_bytes = &.{0xCE},
+        .expected_state = .{
+            .registers = .{
+                .cs = 0x5678,
+                .ip = 0x1234,
+                .ss = 0x4000,
+                .sp = 0x0FFA,
+            },
+            .flags = cpu.flags_reset | cpu.flag_overflow,
+            .memory = &.{ 0x01, 0x01, 0x00, 0x00, 0x02, 0xF8 },
+            .memory_offset = 0x40FFA,
+        },
+        .expected_step = .{ .kind = .interrupt, .vector = 4 },
+    });
+    try run_vector(.{
+        .initial_state = .{
+            .registers = .{ .ip = 0x0100 },
+            .flags = cpu.flags_reset,
+        },
+        .opcode_bytes = &.{0xCE},
+        .expected_state = .{
+            .registers = .{ .ip = 0x0101 },
+            .flags = cpu.flags_reset,
+        },
+    });
+    try run_vector(.{
+        .initial_state = .{
+            .registers = .{
+                .cs = 0x0000,
+                .ip = 0x0100,
+                .ss = 0x4000,
+                .sp = 0x1000,
+            },
+            .flags = cpu.flags_reset | cpu.flag_carry | cpu.flag_interrupt,
+            .memory = &.{ 0x34, 0x12, 0x78, 0x56, 0xFF, 0xFF },
+            .memory_offset = 0x41000,
+        },
+        .opcode_bytes = &.{0xCF},
+        .expected_state = .{
+            .registers = .{
+                .cs = 0x5678,
+                .ip = 0x1234,
+                .ss = 0x4000,
+                .sp = 0x1006,
+            },
+            .flags = 0xFFD7,
+            .memory = &.{ 0x34, 0x12, 0x78, 0x56, 0xFF, 0xFF },
+            .memory_offset = 0x41000,
+        },
+    });
+}
+
+test "single step trap and TF set by POPF" {
+    try run_vector(.{
+        .initial_state = .{
+            .registers = .{
+                .cs = 0x0000,
+                .ip = 0x0100,
+                .ss = 0x4000,
+                .sp = 0x1000,
+            },
+            .flags = cpu.flags_reset | cpu.flag_trap,
+            .memory = &.{ 0x00, 0x20, 0x00, 0x30 },
+            .memory_offset = 0x0004,
+        },
+        .opcode_bytes = &.{0x90},
+        .expected_state = .{
+            .registers = .{
+                .cs = 0x3000,
+                .ip = 0x2000,
+                .ss = 0x4000,
+                .sp = 0x0FFA,
+            },
+            .flags = cpu.flags_reset,
+            .memory = &.{ 0x01, 0x01, 0x00, 0x00, 0x02, 0xF1 },
+            .memory_offset = 0x40FFA,
+        },
+        .expected_step = .{ .kind = .interrupt, .vector = 1 },
+    });
+
+    @memset(harness.test_memory[0..], 0);
+    harness.test_memory[0x0004] = 0x00;
+    harness.test_memory[0x0005] = 0x20;
+    harness.test_memory[0x0006] = 0x00;
+    harness.test_memory[0x0007] = 0x30;
+    harness.test_memory[0x0100] = 0x9D; // POPF
+    harness.test_memory[0x0101] = 0x90; // NOP
+    harness.test_memory[0x1000] = 0x00;
+    harness.test_memory[0x1001] = 0x01; // TF=1
+
+    var state = cpu.Cpu.init(harness.test_memory[0..]);
+    state.registers.cs = 0;
+    state.registers.ip = 0x0100;
+    state.registers.ss = 0x0000;
+    state.registers.sp = 0x1000;
+
+    const popf_step = try state.step();
+    try std.testing.expectEqual(cpu.StepKind.ok, popf_step.kind);
+    try std.testing.expect(state.flag_get(cpu.flag_trap));
+    try std.testing.expectEqual(@as(u16, 0x0101), state.registers.ip);
+
+    const trap_step = try state.step();
+    try std.testing.expectEqual(cpu.StepKind.interrupt, trap_step.kind);
+    try std.testing.expectEqual(@as(u8, 1), trap_step.vector);
+    try std.testing.expectEqual(@as(u16, 0x2000), state.registers.ip);
+    try std.testing.expectEqual(@as(u16, 0x3000), state.registers.cs);
+    try std.testing.expect(!state.flag_get(cpu.flag_trap));
+}
+
+test "divide error, AAM zero and NMI" {
+    try run_vector(.{
+        .initial_state = .{
+            .registers = .{
+                .ax = 0x0100,
+                .bx = 0x0000,
+                .cs = 0x0000,
+                .ip = 0x0100,
+                .ss = 0x4000,
+                .sp = 0x1000,
+            },
+            .flags = cpu.flags_reset | cpu.flag_carry,
+            .memory = &.{ 0x00, 0x20, 0x00, 0x30 },
+            .memory_offset = 0x0000,
+        },
+        .opcode_bytes = &.{ 0xF6, 0xF3 },
+        .expected_state = .{
+            .registers = .{
+                .ax = 0x0100,
+                .bx = 0x0000,
+                .cs = 0x3000,
+                .ip = 0x2000,
+                .ss = 0x4000,
+                .sp = 0x0FFA,
+            },
+            .flags = cpu.flags_reset | cpu.flag_carry,
+            .memory = &.{ 0x00, 0x01, 0x00, 0x00, 0x03, 0xF0 },
+            .memory_offset = 0x40FFA,
+        },
+        .expected_step = .{ .kind = .interrupt, .vector = 0 },
+    });
+    try run_vector(.{
+        .initial_state = .{
+            .registers = .{
+                .ax = 0xFFFF,
+                .bx = 0x0001,
+                .cs = 0x0000,
+                .ip = 0x0100,
+                .ss = 0x4000,
+                .sp = 0x1000,
+            },
+            .memory = &.{ 0x00, 0x20, 0x00, 0x30 },
+            .memory_offset = 0x0000,
+        },
+        .opcode_bytes = &.{ 0xF6, 0xF3 },
+        .expected_state = .{
+            .registers = .{
+                .ax = 0xFFFF,
+                .bx = 0x0001,
+                .cs = 0x3000,
+                .ip = 0x2000,
+                .ss = 0x4000,
+                .sp = 0x0FFA,
+            },
+            .memory = &.{ 0x00, 0x01, 0x00, 0x00, 0x02, 0xF0 },
+            .memory_offset = 0x40FFA,
+        },
+        .expected_step = .{ .kind = .interrupt, .vector = 0 },
+    });
+    try run_vector(.{
+        .initial_state = .{
+            .registers = .{
+                .ax = 0x1234,
+                .cs = 0x0000,
+                .ip = 0x0100,
+                .ss = 0x4000,
+                .sp = 0x1000,
+            },
+            .memory = &.{ 0x00, 0x20, 0x00, 0x30 },
+            .memory_offset = 0x0000,
+        },
+        .opcode_bytes = &.{ 0xD4, 0x00 },
+        .expected_state = .{
+            .registers = .{
+                .ax = 0x1234,
+                .cs = 0x3000,
+                .ip = 0x2000,
+                .ss = 0x4000,
+                .sp = 0x0FFA,
+            },
+            .memory = &.{ 0x00, 0x01, 0x00, 0x00, 0x02, 0xF0 },
+            .memory_offset = 0x40FFA,
+        },
+        .expected_step = .{ .kind = .interrupt, .vector = 0 },
+    });
+    try run_vector(.{
+        .initial_state = .{
+            .registers = .{
+                .cs = 0x0000,
+                .ip = 0x0100,
+                .ss = 0x4000,
+                .sp = 0x1000,
+            },
+            .flags = cpu.flags_reset |
+                cpu.flag_interrupt |
+                cpu.flag_trap,
+            .memory = &.{ 0x00, 0x20, 0x00, 0x30 },
+            .memory_offset = 0x0008,
+        },
+        .opcode_bytes = &.{0x90},
+        .expected_state = .{
+            .registers = .{
+                .cs = 0x3000,
+                .ip = 0x2000,
+                .ss = 0x4000,
+                .sp = 0x0FFA,
+            },
+            .flags = cpu.flags_reset,
+            .memory = &.{ 0x00, 0x01, 0x00, 0x00, 0x02, 0xF3 },
+            .memory_offset = 0x40FFA,
+        },
+        .expected_step = .{ .kind = .interrupt, .vector = 2 },
+        .request_nmi = true,
+    });
+}
