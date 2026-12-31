@@ -4,6 +4,9 @@ This directory contains historical Intel 8086 documentation used as
 architectural reference material. The PDFs are Intel publications and are not
 relicensed under the project's GPLv3 license.
 
+For a guided tour of the emulator, start with
+[`guide/README.md`](guide/README.md).
+
 | File | Pages | Description |
 | --- | ---: | --- |
 | `Intel_8086_Family_Users_Manual_1979.pdf` | 748 | Intel 8086 Family User's Manual, order 9800722-03, October 1979. Primary reference for the 8086 architecture, instruction set, opcodes, bus operation, and family data sheets. |

@@ -64,6 +64,13 @@ port is therefore enough to print a character. Non-printable output bytes are
 escaped as `\xNN`, and the monitor enforces limits on `REP` work and total
 output bytes.
 
+## Learning guide
+
+[`docs/guide/README.md`](docs/guide/README.md) is a chapter-by-chapter tour of
+the CPU: state, segmentation, decoding, flags, control flow, strings,
+interrupts, and verification. Each chapter connects a small experiment to the
+source and its tests.
+
 ## Layout
 
 ```text
@@ -97,6 +104,19 @@ src/
   tests.zig
 docs/
   README.md
+  guide/
+    README.md
+    00-getting-started.md
+    01-cpu-state.md
+    02-memory-segmentation.md
+    03-decoding.md
+    04-modrm-addressing.md
+    05-alu-and-flags.md
+    06-control-flow-and-stack.md
+    07-strings-and-rep.md
+    08-interrupts.md
+    09-testing.md
+    10-capstone.md
   Intel_8086_Family_Users_Manual_1979.pdf
   Intel_8086_8088_Programmers_Reference_1983.pdf
   Intel_8086_8088_Hardware_Reference_1985.pdf
