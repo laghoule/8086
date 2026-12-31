@@ -16,6 +16,9 @@ undefined are made deterministic so that tests can check every flag.
   not part of the 8086 encoding.
 - `0xD6` is `SALC`: `AL = 0xFF` when CF is set, otherwise `0x00`, without
   modifying flags.
+- Group-2 `/6` is undocumented on the original 8086: `D0/D1 /6` is `SETMO`
+  and `D2/D3 /6` is `SETMOC`. They write all ones; SETMOC with `CL = 0`
+  leaves the operand and flags unchanged.
 - `0xF1` is the undocumented 8086 `LOCK` prefix.
 - The original 8086 has no illegal-opcode exception. The decode switch still
   returns `error.IllegalOpcode` in defensive branches and `error.IllegalModRm`

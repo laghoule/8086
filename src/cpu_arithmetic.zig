@@ -192,6 +192,11 @@ pub fn das(cpu_state: *Cpu) void {
     var auxiliary = false;
 
     if ((al & 0x0F) > 9 or old_auxiliary) {
+        // 8086: the low-nibble subtraction can borrow independently of the
+        // high-nibble adjustment, and that borrow sets CF.
+        if (al < 6) {
+            carry = true;
+        }
         al -%= 6;
         auxiliary = true;
     }
@@ -203,6 +208,21 @@ pub fn das(cpu_state: *Cpu) void {
     cpu_state.flag_set(flag_carry, carry);
     cpu_state.flag_set(flag_auxiliary, auxiliary);
     set_data_flags(cpu_state, al, bit_width_8);
+}
+
+// Ref: Intel 8086 Family User's Manual (1979), Table 2-21, pp. 2-65-2-66;
+// the /6 group-2 encoding is undocumented on the original 8086.
+// 8086: SETMO and SETMOC write all ones; SETMOC leaves the operand and flags
+// unchanged when CL is zero. CF, OF, and AF are cleared.
+pub fn setmo(cpu_state: *Cpu, bit_width: u8) u16 {
+    assert(cpu_state.memory.len == cpu.memory_bytes);
+    assert(bit_width == bit_width_8 or bit_width == bit_width_16);
+    const result = mask_for_width(bit_width);
+    cpu_state.flag_set(flag_carry, false);
+    cpu_state.flag_set(flag_overflow, false);
+    cpu_state.flag_set(flag_auxiliary, false);
+    set_data_flags(cpu_state, result, bit_width);
+    return result;
 }
 
 // Ref: Intel 8086 Family User's Manual (1979), Table 2-21, p. 2-51.

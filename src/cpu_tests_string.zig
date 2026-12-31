@@ -7,7 +7,7 @@ const TestState = harness.TestState;
 const TestVector = harness.TestVector;
 const PortPatch = harness.PortPatch;
 
-test "string operations byte and word" {
+test "string operations byte and word (part 1)" {
     {
         var initial_memory: [32]u8 = @splat(0);
         initial_memory[0] = 0x5A;
@@ -41,6 +41,9 @@ test "string operations byte and word" {
             },
         });
     }
+}
+
+test "string operations byte and word (part 2)" {
     {
         var initial_memory: [32]u8 = @splat(0);
         initial_memory[0] = 0x34;
@@ -76,6 +79,9 @@ test "string operations byte and word" {
             },
         });
     }
+}
+
+test "string operations byte and word (part 3)" {
     {
         var initial_memory: [32]u8 = @splat(0);
         initial_memory[0] = 0x10;
@@ -108,6 +114,9 @@ test "string operations byte and word" {
             },
         });
     }
+}
+
+test "string operations byte and word (part 4)" {
     {
         var initial_memory: [32]u8 = @splat(0);
         initial_memory[0] = 0x34;
@@ -169,6 +178,9 @@ test "string operations byte and word" {
             },
         });
     }
+}
+
+test "string operations byte and word (part 5)" {
     {
         var initial_memory: [32]u8 = @splat(0);
         var expected_memory: [32]u8 = @splat(0);
@@ -224,6 +236,9 @@ test "string operations byte and word" {
             },
         });
     }
+}
+
+test "string operations byte and word (part 6)" {
     {
         var initial_memory: [32]u8 = @splat(0);
         initial_memory[0] = 0x34;
@@ -280,6 +295,9 @@ test "string operations byte and word" {
             },
         });
     }
+}
+
+test "string operations byte and word (part 7)" {
     {
         var initial_memory: [32]u8 = @splat(0);
         initial_memory[0x10] = 0x34;
@@ -311,7 +329,7 @@ test "string operations byte and word" {
     }
 }
 
-test "REP and REPE/REPNE string operations" {
+test "REP and REPE/REPNE string operations (part 1)" {
     {
         var initial_memory: [32]u8 = @splat(0);
         initial_memory[0] = 0x11;
@@ -352,6 +370,9 @@ test "REP and REPE/REPNE string operations" {
             },
         });
     }
+}
+
+test "REP and REPE/REPNE string operations (part 2)" {
     {
         var initial_memory: [32]u8 = @splat(0);
         initial_memory[0] = 0x11;
@@ -416,6 +437,9 @@ test "REP and REPE/REPNE string operations" {
             },
         });
     }
+}
+
+test "REP and REPE/REPNE string operations (part 3)" {
     {
         var initial_memory: [32]u8 = @splat(0);
         initial_memory[0] = 0x10;
@@ -454,6 +478,9 @@ test "REP and REPE/REPNE string operations" {
             },
         });
     }
+}
+
+test "REP and REPE/REPNE string operations (part 4)" {
     {
         var initial_memory: [32]u8 = @splat(0);
         initial_memory[0] = 0x10;
@@ -489,6 +516,9 @@ test "REP and REPE/REPNE string operations" {
             },
         });
     }
+}
+
+test "REP and REPE/REPNE string operations (part 5)" {
     {
         var initial_memory: [32]u8 = @splat(0);
         initial_memory[0x10] = 0x55;

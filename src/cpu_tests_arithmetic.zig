@@ -169,6 +169,51 @@ test "DAA and DAS adjust AL and CF AF ZF SF PF" {
             .flags = cpu.flags_reset | cpu.flag_auxiliary | cpu.flag_parity,
         },
     });
+    try run_vector(.{
+        .initial_state = .{ .registers = .{ .ax = 0x009A, .ip = 0x0100 } },
+        .opcode_bytes = &.{0x2F},
+        .expected_state = .{
+            .registers = .{ .ax = 0x0034, .ip = 0x0101 },
+            .flags = cpu.flags_reset | cpu.flag_carry | cpu.flag_auxiliary,
+        },
+    });
+}
+
+test "DAS low-nibble borrow sets CF" {
+    const cases = [_]struct {
+        al: u8,
+        parity: bool,
+    }{
+        .{ .al = 0x00, .parity = true },
+        .{ .al = 0x01, .parity = false },
+        .{ .al = 0x02, .parity = true },
+        .{ .al = 0x03, .parity = false },
+        .{ .al = 0x04, .parity = false },
+        .{ .al = 0x05, .parity = true },
+    };
+    for (cases) |case| {
+        var expected_flags = cpu.flags_reset |
+            cpu.flag_carry |
+            cpu.flag_auxiliary |
+            cpu.flag_sign;
+        if (case.parity) {
+            expected_flags |= cpu.flag_parity;
+        }
+        try run_vector(.{
+            .initial_state = .{
+                .registers = .{ .ax = case.al, .ip = 0x0100 },
+                .flags = cpu.flags_reset | cpu.flag_auxiliary,
+            },
+            .opcode_bytes = &.{0x2F},
+            .expected_state = .{
+                .registers = .{
+                    .ax = @as(u16, case.al -% 6),
+                    .ip = 0x0101,
+                },
+                .flags = expected_flags,
+            },
+        });
+    }
 }
 
 test "AAA and AAS adjust AX" {
@@ -288,7 +333,7 @@ test "DIV and IDIV byte and word" {
     });
 }
 
-test "rotate and shift families" {
+test "rotate and shift families (part 1)" {
     try run_vector(.{
         .initial_state = .{ .registers = .{ .ax = 0x0081, .ip = 0x0100 } },
         .opcode_bytes = &.{ 0xD0, 0xC0 },
@@ -351,6 +396,9 @@ test "rotate and shift families" {
                 cpu.flag_auxiliary,
         },
     });
+}
+
+test "rotate and shift families (part 2)" {
     try run_vector(.{
         .initial_state = .{
             .registers = .{ .ax = 0x0081, .ip = 0x0100 },
@@ -381,7 +429,7 @@ test "rotate and shift families" {
     });
 }
 
-test "sixteen-bit arithmetic and logic variants" {
+test "sixteen-bit arithmetic and logic variants (part 1)" {
     try run_vector(.{
         .initial_state = .{
             .registers = .{ .ax = 0xFFFF, .bx = 0x0000, .ip = 0x0100 },
@@ -437,6 +485,9 @@ test "sixteen-bit arithmetic and logic variants" {
             .flags = cpu.flags_reset | cpu.flag_sign,
         },
     });
+}
+
+test "sixteen-bit arithmetic and logic variants (part 2)" {
     try run_vector(.{
         .initial_state = .{
             .registers = .{ .ax = 0xFFFF, .bx = 0xFFFF, .ip = 0x0100 },
@@ -481,7 +532,7 @@ test "sixteen-bit arithmetic and logic variants" {
     });
 }
 
-test "sixteen-bit rotate and shift families" {
+test "sixteen-bit rotate and shift families (part 1)" {
     try run_vector(.{
         .initial_state = .{ .registers = .{ .ax = 0x8001, .ip = 0x0100 } },
         .opcode_bytes = &.{ 0xD1, 0xC0 },
@@ -538,6 +589,9 @@ test "sixteen-bit rotate and shift families" {
                 cpu.flag_parity,
         },
     });
+}
+
+test "sixteen-bit rotate and shift families (part 2)" {
     try run_vector(.{
         .initial_state = .{ .registers = .{ .ax = 0x8001, .ip = 0x0100 } },
         .opcode_bytes = &.{ 0xD1, 0xF8 },

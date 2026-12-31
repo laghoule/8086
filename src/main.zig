@@ -64,7 +64,7 @@ pub fn main(init: std.process.Init) !void {
         if (step.kind == .halted) {
             return;
         }
-        if (step.kind == .interrupt and step.vector == 0) {
+        if (step.kind == .interrupt and step.fault) {
             std.debug.print(
                 "monitor: divide error at {x:04}:{x:04}\n",
                 .{ state.registers.cs, state.registers.ip },
@@ -154,4 +154,38 @@ fn flush_output(init: std.process.Init, state: *cpu.Cpu) !void {
         init.io,
         byte[0..],
     );
+}
+
+test "demo program prints through the INT 10h handler" {
+    const memory = try std.testing.allocator.alloc(u8, cpu.memory_bytes);
+    defer std.testing.allocator.free(memory);
+    @memset(memory, 0);
+    install_handler(memory);
+    load_demo_program(memory);
+
+    var ports: cpu.PortBus = .{};
+    var state = cpu.Cpu.init(memory, &ports);
+    state.registers.cs = program_segment;
+    state.registers.ip = program_offset;
+    state.registers.ss = stack_segment;
+    state.registers.sp = stack_pointer;
+
+    var output: [demo_message.len]u8 = undefined;
+    var output_len: usize = 0;
+    var cycle_count: u32 = 0;
+    while (cycle_count < 1000) : (cycle_count += 1) {
+        const step = try state.step();
+        const value = state.ports.read8(output_port);
+        if (value != 0) {
+            state.ports.write8(output_port, 0);
+            try std.testing.expect(output_len < output.len);
+            output[output_len] = value;
+            output_len += 1;
+        }
+        if (step.kind == .halted) {
+            break;
+        }
+    }
+    try std.testing.expectEqual(@as(usize, demo_message.len), output_len);
+    try std.testing.expectEqualSlices(u8, demo_message, output[0..output_len]);
 }

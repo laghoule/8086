@@ -228,6 +228,20 @@ pub fn execute_shift(cpu_state: *Cpu, opcode: u8, prefix: Prefix) void {
     const modrm = operand.decode_modrm(cpu_state, prefix);
     const bit_width = if ((opcode & 1) == 0) bit_width_8 else bit_width_16;
     const count = if (opcode >= 0xD2) cpu_state.get_register8(1) else @as(u8, 1);
+    if (modrm.reg == 6) {
+        // 8086: group-2 /6 is SETMO for D0/D1 and SETMOC for D2/D3.
+        // SETMOC with CL=0 leaves both the operand and the flags unchanged.
+        if (opcode >= 0xD2 and count == 0) {
+            return;
+        }
+        const result = arithmetic.setmo(cpu_state, bit_width);
+        if (bit_width == bit_width_8) {
+            operand.write_operand8(cpu_state, modrm, @truncate(result));
+        } else {
+            operand.write_operand16(cpu_state, modrm, result);
+        }
+        return;
+    }
     const operation = shift_operation(modrm.reg);
     if (bit_width == bit_width_8) {
         const value = operand.read_operand8(cpu_state, modrm);

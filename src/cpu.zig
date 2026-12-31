@@ -28,6 +28,7 @@ pub const StepKind = enum {
 pub const Step = struct {
     kind: StepKind = .ok,
     vector: u8 = 0,
+    fault: bool = false,
 };
 
 // Ref: Intel 8086 Family User's Manual (1979), "General Registers", p. 2-6;
@@ -86,29 +87,24 @@ pub const PortBus = struct {
     bytes: [port_count]u8 = @splat(0),
 
     pub fn clear(self: *PortBus) void {
-        assert(self.bytes.len == port_count);
         @memset(self.bytes[0..], 0);
     }
 
     pub fn read8(self: *const PortBus, port: u16) u8 {
-        assert(self.bytes.len == port_count);
         return self.bytes[@as(usize, port)];
     }
 
     pub fn write8(self: *PortBus, port: u16, value: u8) void {
-        assert(self.bytes.len == port_count);
         self.bytes[@as(usize, port)] = value;
     }
 
     pub fn read16(self: *const PortBus, port: u16) u16 {
-        assert(self.bytes.len == port_count);
         const low = self.read8(port);
         const high = self.read8(port +% 1);
         return @as(u16, low) | (@as(u16, high) << 8);
     }
 
     pub fn write16(self: *PortBus, port: u16, value: u16) void {
-        assert(self.bytes.len == port_count);
         self.write8(port, @truncate(value));
         self.write8(port +% 1, @truncate(value >> 8));
     }
@@ -126,7 +122,6 @@ pub const Cpu = struct {
     /// No CPU operation allocates.
     pub fn init(memory: []u8, ports: *PortBus) Cpu {
         assert(memory.len == memory_bytes);
-        assert(ports.bytes.len == port_count);
         var cpu_state: Cpu = .{
             .memory = memory,
             .ports = ports,
@@ -147,7 +142,6 @@ pub const Cpu = struct {
 
     pub fn assert_invariants(self: *const Cpu) void {
         assert(self.memory.len == memory_bytes);
-        assert(self.ports.bytes.len == port_count);
         assert((self.flags & flags_fixed) == flags_fixed);
         assert((self.flags & ~(flags_writable | flags_fixed)) == 0);
     }
@@ -199,7 +193,6 @@ pub const Cpu = struct {
         const address = physical_address(segment, offset);
         const index: usize = @intCast(address);
         assert(index < self.memory.len);
-        assert(address < memory_bytes);
         return self.memory[index];
     }
 
@@ -212,7 +205,6 @@ pub const Cpu = struct {
         const address = physical_address(segment, offset);
         const index: usize = @intCast(address);
         assert(index < self.memory.len);
-        assert(address < memory_bytes);
         self.memory[index] = value;
     }
 
@@ -385,7 +377,11 @@ pub const Cpu = struct {
 
         if (outcome.kind == .interrupt) {
             self.assert_invariants();
-            return .{ .kind = .interrupt, .vector = outcome.vector };
+            return .{
+                .kind = .interrupt,
+                .vector = outcome.vector,
+                .fault = outcome.fault,
+            };
         }
 
         if (outcome.kind == .halted) {

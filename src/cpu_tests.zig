@@ -9,5 +9,8 @@ test {
     _ = @import("cpu_tests_string.zig");
     _ = @import("cpu_tests_operand.zig");
     _ = @import("cpu_tests_extra.zig");
+    _ = @import("cpu_tests_coverage.zig");
+    _ = @import("cpu_tests_coverage_ops.zig");
     _ = @import("cpu_tests_sweep.zig");
+    _ = @import("main.zig");
 }

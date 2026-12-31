@@ -80,7 +80,7 @@ The top-level switch is in `src/cpu_execute.zig`. Its ranges are split into
 functions shorter than 70 lines; every function keeps an
 `else => error.IllegalOpcode`, even though the original 8086 has no true
 illegal-opcode exception. Every useful byte is handled, including the
-historical aliases.
+historical aliases and the undocumented group-2 `/6` SETMO/SETMOC forms.
 
 ### Prefixes
 

@@ -7,9 +7,11 @@ const TestState = harness.TestState;
 const TestVector = harness.TestVector;
 const PortPatch = harness.PortPatch;
 
-test "opcode sweep handles all 256 bytes" {
+test "opcode sweep decodes all 256 bytes without error" {
     // The original 8086 has no illegal-instruction exception: the aliases
     // 60-6F, C0/C1, C8/C9 and F1 are all defined by the hardware.
+    // This sweep is a decode-safety check; per-opcode results and flags are
+    // asserted by the dedicated vectors in the other cpu_tests_* modules.
     var raw_opcode: u16 = 0;
     while (raw_opcode <= 0xFF) : (raw_opcode += 1) {
         const opcode: u8 = @intCast(raw_opcode);

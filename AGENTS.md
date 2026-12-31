@@ -173,6 +173,8 @@ simple, and provable code over clever or compact code.
 - Test one instruction family per test and cover both operand sizes.
 - Assert the complete flag state, not just the result. AF and PF are common
   regressions.
+- Every opcode byte needs a behavioral vector; the 256-byte sweep is only a
+  decode-safety check.
 - Preserve the 256-byte opcode sweep and the hand-assembled known-answer test.
 - If you add a test module, register its import in `src/cpu_tests.zig`.
 - Do not hardcode a test count in documentation; the suite changes.

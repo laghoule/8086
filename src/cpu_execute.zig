@@ -38,7 +38,7 @@ fn divide_error(cpu_state: *Cpu, start_ip: u16) Step {
     // 8086: divide error pushes the address of the faulting instruction.
     cpu_state.registers.ip = start_ip;
     cpu_state.trigger_interrupt(0);
-    return interrupted(0);
+    return .{ .kind = .interrupt, .vector = 0, .fault = true };
 }
 
 pub fn execute(cpu_state: *Cpu) CpuError!Step {

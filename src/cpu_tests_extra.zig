@@ -172,15 +172,67 @@ test "SALC and 8086 group aliases" {
             .flags = cpu.flags_reset | cpu.flag_parity,
         },
     });
+}
+
+test "SETMO and SETMOC group 2 aliases" {
     try run_vector(.{
         .initial_state = .{
             .registers = .{ .ax = 0x0080, .ip = 0x0100 },
         },
         .opcode_bytes = &.{ 0xD0, 0xF0 },
         .expected_state = .{
-            .registers = .{ .ax = 0x0000, .ip = 0x0102 },
-            .flags = cpu.flags_reset | cpu.flag_carry | cpu.flag_overflow |
-                cpu.flag_zero | cpu.flag_parity,
+            .registers = .{ .ax = 0x00FF, .ip = 0x0102 },
+            .flags = cpu.flags_reset | cpu.flag_sign | cpu.flag_parity,
+        },
+    });
+    try run_vector(.{
+        .initial_state = .{
+            .registers = .{ .ax = 0x0080, .ip = 0x0100 },
+        },
+        .opcode_bytes = &.{ 0xD1, 0xF0 },
+        .expected_state = .{
+            .registers = .{ .ax = 0xFFFF, .ip = 0x0102 },
+            .flags = cpu.flags_reset | cpu.flag_sign | cpu.flag_parity,
+        },
+    });
+    try run_vector(.{
+        .initial_state = .{
+            .registers = .{ .ax = 0x0080, .cx = 0x0001, .ip = 0x0100 },
+        },
+        .opcode_bytes = &.{ 0xD2, 0xF0 },
+        .expected_state = .{
+            .registers = .{ .ax = 0x00FF, .cx = 0x0001, .ip = 0x0102 },
+            .flags = cpu.flags_reset | cpu.flag_sign | cpu.flag_parity,
+        },
+    });
+    try run_vector(.{
+        .initial_state = .{
+            .registers = .{ .ax = 0x0080, .cx = 0x0001, .ip = 0x0100 },
+        },
+        .opcode_bytes = &.{ 0xD3, 0xF0 },
+        .expected_state = .{
+            .registers = .{ .ax = 0xFFFF, .cx = 0x0001, .ip = 0x0102 },
+            .flags = cpu.flags_reset | cpu.flag_sign | cpu.flag_parity,
+        },
+    });
+    try run_vector(.{
+        .initial_state = .{
+            .registers = .{ .ax = 0x0080, .cx = 0x0000, .ip = 0x0100 },
+        },
+        .opcode_bytes = &.{ 0xD2, 0xF0 },
+        .expected_state = .{
+            .registers = .{ .ax = 0x0080, .cx = 0x0000, .ip = 0x0102 },
+            .flags = cpu.flags_reset,
+        },
+    });
+    try run_vector(.{
+        .initial_state = .{
+            .registers = .{ .ax = 0x0080, .cx = 0x0000, .ip = 0x0100 },
+        },
+        .opcode_bytes = &.{ 0xD3, 0xF0 },
+        .expected_state = .{
+            .registers = .{ .ax = 0x0080, .cx = 0x0000, .ip = 0x0102 },
+            .flags = cpu.flags_reset,
         },
     });
 }

@@ -15,133 +15,133 @@ const AddressCase = struct {
     expected_al: u8,
 };
 
-test "ModRM addressing modes and segment defaults" {
-    const cases = [_]AddressCase{
-        .{
-            .initial = .{ .ds = 0x0001, .bx = 2, .si = 3, .ip = 0x0100 },
-            .opcode_bytes = &.{ 0x8A, 0x00 },
-            .memory_offset = 0x0015,
-            .memory_value = 0x11,
-            .expected_al = 0x11,
+const modrm_cases = [_]AddressCase{
+    .{
+        .initial = .{ .ds = 0x0001, .bx = 2, .si = 3, .ip = 0x0100 },
+        .opcode_bytes = &.{ 0x8A, 0x00 },
+        .memory_offset = 0x0015,
+        .memory_value = 0x11,
+        .expected_al = 0x11,
+    },
+    .{
+        .initial = .{ .ds = 0x0001, .bx = 4, .di = 5, .ip = 0x0100 },
+        .opcode_bytes = &.{ 0x8A, 0x01 },
+        .memory_offset = 0x0019,
+        .memory_value = 0x12,
+        .expected_al = 0x12,
+    },
+    .{
+        .initial = .{ .ss = 0x0002, .bp = 4, .si = 3, .ip = 0x0100 },
+        .opcode_bytes = &.{ 0x8A, 0x02 },
+        .memory_offset = 0x0027,
+        .memory_value = 0x13,
+        .expected_al = 0x13,
+    },
+    .{
+        .initial = .{ .ss = 0x0002, .bp = 6, .di = 7, .ip = 0x0100 },
+        .opcode_bytes = &.{ 0x8A, 0x03 },
+        .memory_offset = 0x002D,
+        .memory_value = 0x14,
+        .expected_al = 0x14,
+    },
+    .{
+        .initial = .{ .ds = 0x0001, .si = 9, .ip = 0x0100 },
+        .opcode_bytes = &.{ 0x8A, 0x04 },
+        .memory_offset = 0x0019,
+        .memory_value = 0x15,
+        .expected_al = 0x15,
+    },
+    .{
+        .initial = .{ .ds = 0x0001, .di = 0x000A, .ip = 0x0100 },
+        .opcode_bytes = &.{ 0x8A, 0x05 },
+        .memory_offset = 0x001A,
+        .memory_value = 0x16,
+        .expected_al = 0x16,
+    },
+    .{
+        .initial = .{ .ds = 0x0001, .ip = 0x0100 },
+        .opcode_bytes = &.{ 0x8A, 0x06, 0x34, 0x12 },
+        .memory_offset = 0x1244,
+        .memory_value = 0x17,
+        .expected_al = 0x17,
+    },
+    .{
+        .initial = .{ .ds = 0x0001, .bx = 0x000B, .ip = 0x0100 },
+        .opcode_bytes = &.{ 0x8A, 0x07 },
+        .memory_offset = 0x001B,
+        .memory_value = 0x18,
+        .expected_al = 0x18,
+    },
+    .{
+        .initial = .{ .ds = 0x0001, .bx = 0x0010, .ip = 0x0100 },
+        .opcode_bytes = &.{ 0x8A, 0x40, 0x05 },
+        .memory_offset = 0x0025,
+        .memory_value = 0x19,
+        .expected_al = 0x19,
+    },
+    .{
+        .initial = .{ .ds = 0x0001, .bx = 0x0010, .ip = 0x0100 },
+        .opcode_bytes = &.{ 0x8A, 0x80, 0x10, 0x00 },
+        .memory_offset = 0x0030,
+        .memory_value = 0x1A,
+        .expected_al = 0x1A,
+    },
+    .{
+        .initial = .{ .ss = 0x0002, .bp = 0x0010, .ip = 0x0100 },
+        .opcode_bytes = &.{ 0x8A, 0x46, 0x05 },
+        .memory_offset = 0x0035,
+        .memory_value = 0x1B,
+        .expected_al = 0x1B,
+    },
+    .{
+        .initial = .{ .ss = 0x0002, .bp = 0x0010, .ip = 0x0100 },
+        .opcode_bytes = &.{ 0x8A, 0x86, 0x10, 0x00 },
+        .memory_offset = 0x0040,
+        .memory_value = 0x1C,
+        .expected_al = 0x1C,
+    },
+    .{
+        .initial = .{ .es = 0x0003, .bp = 0x0010, .ip = 0x0100 },
+        .opcode_bytes = &.{ 0x26, 0x8A, 0x46, 0x05 },
+        .memory_offset = 0x0045,
+        .memory_value = 0x1D,
+        .expected_al = 0x1D,
+    },
+    .{
+        .initial = .{
+            .ds = 0x0001,
+            .bx = 0xFFFF,
+            .si = 2,
+            .ip = 0x0100,
         },
-        .{
-            .initial = .{ .ds = 0x0001, .bx = 4, .di = 5, .ip = 0x0100 },
-            .opcode_bytes = &.{ 0x8A, 0x01 },
-            .memory_offset = 0x0019,
-            .memory_value = 0x12,
-            .expected_al = 0x12,
+        .opcode_bytes = &.{ 0x8A, 0x00 },
+        .memory_offset = 0x0011,
+        .memory_value = 0x1E,
+        .expected_al = 0x1E,
+    },
+    .{
+        .initial = .{
+            .ss = 0x0002,
+            .bp = 0xFFFF,
+            .si = 2,
+            .ip = 0x0100,
         },
-        .{
-            .initial = .{ .ss = 0x0002, .bp = 4, .si = 3, .ip = 0x0100 },
-            .opcode_bytes = &.{ 0x8A, 0x02 },
-            .memory_offset = 0x0027,
-            .memory_value = 0x13,
-            .expected_al = 0x13,
-        },
-        .{
-            .initial = .{ .ss = 0x0002, .bp = 6, .di = 7, .ip = 0x0100 },
-            .opcode_bytes = &.{ 0x8A, 0x03 },
-            .memory_offset = 0x002D,
-            .memory_value = 0x14,
-            .expected_al = 0x14,
-        },
-        .{
-            .initial = .{ .ds = 0x0001, .si = 9, .ip = 0x0100 },
-            .opcode_bytes = &.{ 0x8A, 0x04 },
-            .memory_offset = 0x0019,
-            .memory_value = 0x15,
-            .expected_al = 0x15,
-        },
-        .{
-            .initial = .{ .ds = 0x0001, .di = 0x000A, .ip = 0x0100 },
-            .opcode_bytes = &.{ 0x8A, 0x05 },
-            .memory_offset = 0x001A,
-            .memory_value = 0x16,
-            .expected_al = 0x16,
-        },
-        .{
-            .initial = .{ .ds = 0x0001, .ip = 0x0100 },
-            .opcode_bytes = &.{ 0x8A, 0x06, 0x34, 0x12 },
-            .memory_offset = 0x1244,
-            .memory_value = 0x17,
-            .expected_al = 0x17,
-        },
-        .{
-            .initial = .{ .ds = 0x0001, .bx = 0x000B, .ip = 0x0100 },
-            .opcode_bytes = &.{ 0x8A, 0x07 },
-            .memory_offset = 0x001B,
-            .memory_value = 0x18,
-            .expected_al = 0x18,
-        },
-        .{
-            .initial = .{ .ds = 0x0001, .bx = 0x0010, .ip = 0x0100 },
-            .opcode_bytes = &.{ 0x8A, 0x40, 0x05 },
-            .memory_offset = 0x0025,
-            .memory_value = 0x19,
-            .expected_al = 0x19,
-        },
-        .{
-            .initial = .{ .ds = 0x0001, .bx = 0x0010, .ip = 0x0100 },
-            .opcode_bytes = &.{ 0x8A, 0x80, 0x10, 0x00 },
-            .memory_offset = 0x0030,
-            .memory_value = 0x1A,
-            .expected_al = 0x1A,
-        },
-        .{
-            .initial = .{ .ss = 0x0002, .bp = 0x0010, .ip = 0x0100 },
-            .opcode_bytes = &.{ 0x8A, 0x46, 0x05 },
-            .memory_offset = 0x0035,
-            .memory_value = 0x1B,
-            .expected_al = 0x1B,
-        },
-        .{
-            .initial = .{ .ss = 0x0002, .bp = 0x0010, .ip = 0x0100 },
-            .opcode_bytes = &.{ 0x8A, 0x86, 0x10, 0x00 },
-            .memory_offset = 0x0040,
-            .memory_value = 0x1C,
-            .expected_al = 0x1C,
-        },
-        .{
-            .initial = .{ .es = 0x0003, .bp = 0x0010, .ip = 0x0100 },
-            .opcode_bytes = &.{ 0x26, 0x8A, 0x46, 0x05 },
-            .memory_offset = 0x0045,
-            .memory_value = 0x1D,
-            .expected_al = 0x1D,
-        },
-        .{
-            .initial = .{
-                .ds = 0x0001,
-                .bx = 0xFFFF,
-                .si = 2,
-                .ip = 0x0100,
-            },
-            .opcode_bytes = &.{ 0x8A, 0x00 },
-            .memory_offset = 0x0011,
-            .memory_value = 0x1E,
-            .expected_al = 0x1E,
-        },
-        .{
-            .initial = .{
-                .ss = 0x0002,
-                .bp = 0xFFFF,
-                .si = 2,
-                .ip = 0x0100,
-            },
-            .opcode_bytes = &.{ 0x8A, 0x02 },
-            .memory_offset = 0x0021,
-            .memory_value = 0x1F,
-            .expected_al = 0x1F,
-        },
-        .{
-            .initial = .{ .ds = 0xFFFF, .ip = 0x0100 },
-            .opcode_bytes = &.{ 0x8A, 0x06, 0x10, 0x00 },
-            .memory_offset = 0x0000,
-            .memory_value = 0x20,
-            .expected_al = 0x20,
-        },
-    };
+        .opcode_bytes = &.{ 0x8A, 0x02 },
+        .memory_offset = 0x0021,
+        .memory_value = 0x1F,
+        .expected_al = 0x1F,
+    },
+    .{
+        .initial = .{ .ds = 0xFFFF, .ip = 0x0100 },
+        .opcode_bytes = &.{ 0x8A, 0x06, 0x10, 0x00 },
+        .memory_offset = 0x0000,
+        .memory_value = 0x20,
+        .expected_al = 0x20,
+    },
+};
 
-    for (cases) |case| {
+test "ModRM addressing modes and segment defaults" {
+    for (modrm_cases) |case| {
         const initial_memory = [_]u8{case.memory_value};
         var expected_registers = case.initial;
         expected_registers.ax = @as(u16, case.expected_al);
@@ -181,13 +181,13 @@ test "sixteen-bit word access wraps inside a segment" {
     try std.testing.expectEqual(@as(u16, 0x0104), state.registers.ip);
 }
 
-test "IN and OUT use the stubbed port bus" {
-    const initial_port = PortPatch{ .port = 0x0012, .value = 0xAB };
-    const low_port = PortPatch{ .port = 0x0012, .value = 0x34 };
-    const high_port = PortPatch{ .port = 0x0013, .value = 0x12 };
-    const dx_low = PortPatch{ .port = 0x1234, .value = 0x55 };
-    const dx_high = PortPatch{ .port = 0x1235, .value = 0x12 };
+const initial_port = PortPatch{ .port = 0x0012, .value = 0xAB };
+const low_port = PortPatch{ .port = 0x0012, .value = 0x34 };
+const high_port = PortPatch{ .port = 0x0013, .value = 0x12 };
+const dx_low = PortPatch{ .port = 0x1234, .value = 0x55 };
+const dx_high = PortPatch{ .port = 0x1235, .value = 0x12 };
 
+test "IN and OUT use the stubbed port bus (part 1)" {
     try run_vector(.{
         .initial_state = .{
             .registers = .{ .ax = 0x1234, .ip = 0x0100 },
@@ -252,6 +252,9 @@ test "IN and OUT use the stubbed port bus" {
             .port_patches = &.{ dx_low, dx_high },
         },
     });
+}
+
+test "IN and OUT use the stubbed port bus (part 2)" {
     try run_vector(.{
         .initial_state = .{
             .registers = .{ .ax = 0x00AB, .dx = 0x1234, .ip = 0x0100 },

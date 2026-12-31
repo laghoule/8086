@@ -1,6 +1,6 @@
 # Intel 8086 — Zig Emulator
 
-A complete Intel 8086 emulator written in Zig 0.17.1 with no external
+A pedagogical Intel 8086 emulator written in Zig 0.17.1 with no external
 dependencies. The core performs no I/O and no allocation: the 1 MiB memory is
 a slice owned by the caller, and the 64 KiB port bus is caller-owned as well.
 A separate `monitor` executable loads a program,
@@ -112,6 +112,9 @@ src/
   cpu_tests_string.zig
   cpu_tests_operand.zig
   cpu_tests_extra.zig
+  cpu_tests_coverage.zig
+  cpu_tests_coverage_ops.zig
+  cpu_test_coverage.zig
   cpu_tests_sweep.zig
 docs/
   README.md
@@ -134,8 +137,9 @@ page numbers.
 The tests cover the eight instruction families, both 8-bit and 16-bit operand
 sizes, every computed flag, the ModR/M addressing modes, memory wrap-around,
 interrupts 0 through 4, string instructions with REP/REPE/REPNE, the port
-bus, and a sweep of all 256 opcode bytes. A hand-assembled program sums 1
-through 10 and verifies the byte-level result in memory.
+bus, and explicit behavioral vectors for every opcode byte. A separate
+256-byte sweep checks that decode never returns an error. A hand-assembled
+program sums 1 through 10 and verifies the byte-level result in memory.
 
 ## License
 

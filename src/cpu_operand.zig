@@ -51,8 +51,6 @@ pub fn decode_modrm(cpu_state: *Cpu, prefix: Prefix) ModRM {
 
     const effective = decode_address(cpu_state, mod, rm);
     const segment = prefix.segment_override orelse effective.segment;
-    assert(mod != 3);
-    assert(rm <= 7);
     return .{
         .mod = mod,
         .reg = reg,

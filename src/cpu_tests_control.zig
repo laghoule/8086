@@ -7,7 +7,7 @@ const TestState = harness.TestState;
 const TestVector = harness.TestVector;
 const PortPatch = harness.PortPatch;
 
-test "jumps, calls and returns" {
+test "jumps, calls and returns (part 1)" {
     try run_vector(.{
         .initial_state = .{ .registers = .{ .ip = 0x0100 } },
         .opcode_bytes = &.{ 0xEB, 0x05 },
@@ -67,6 +67,9 @@ test "jumps, calls and returns" {
             .memory_offset = 0x0FFE,
         },
     });
+}
+
+test "jumps, calls and returns (part 2)" {
     try run_vector(.{
         .initial_state = .{
             .registers = .{ .sp = 0x0FFA, .ip = 0x0100 },
@@ -133,7 +136,7 @@ test "jumps, calls and returns" {
     });
 }
 
-test "conditional jumps and loops" {
+test "conditional jumps and loops (part 1)" {
     try run_vector(.{
         .initial_state = .{
             .registers = .{ .ip = 0x0100 },
@@ -198,6 +201,9 @@ test "conditional jumps and loops" {
             .flags = cpu.flags_reset | cpu.flag_carry,
         },
     });
+}
+
+test "conditional jumps and loops (part 2)" {
     try run_vector(.{
         .initial_state = .{
             .registers = .{ .ip = 0x0100 },
@@ -262,6 +268,9 @@ test "conditional jumps and loops" {
         .opcode_bytes = &.{ 0x7F, 0x05 },
         .expected_state = .{ .registers = .{ .ip = 0x0107 } },
     });
+}
+
+test "conditional jumps and loops (part 3)" {
     try run_vector(.{
         .initial_state = .{ .registers = .{ .cx = 0x0002, .ip = 0x0100 } },
         .opcode_bytes = &.{ 0xE2, 0xFE },
@@ -295,7 +304,7 @@ test "conditional jumps and loops" {
     });
 }
 
-test "flags, wait, halt and lock" {
+test "flags, wait, halt and lock (part 1)" {
     try run_vector(.{
         .initial_state = .{
             .registers = .{ .ip = 0x0100 },
@@ -357,6 +366,9 @@ test "flags, wait, halt and lock" {
             .flags = cpu.flags_reset,
         },
     });
+}
+
+test "flags, wait, halt and lock (part 2)" {
     try run_vector(.{
         .initial_state = .{ .registers = .{ .ip = 0x0100 } },
         .opcode_bytes = &.{0xFD},

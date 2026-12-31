@@ -7,7 +7,7 @@ const TestState = harness.TestState;
 const TestVector = harness.TestVector;
 const PortPatch = harness.PortPatch;
 
-test "INT, INT3, INTO and IRET" {
+test "INT, INT3, INTO and IRET (part 1)" {
     try run_vector(.{
         .initial_state = .{
             .registers = .{
@@ -63,6 +63,9 @@ test "INT, INT3, INTO and IRET" {
         },
         .expected_step = .{ .kind = .interrupt, .vector = 3 },
     });
+}
+
+test "INT, INT3, INTO and IRET (part 2)" {
     try run_vector(.{
         .initial_state = .{
             .registers = .{
@@ -127,6 +130,35 @@ test "INT, INT3, INTO and IRET" {
     });
 }
 
+test "software INT 0 is not a divide-error fault" {
+    try run_vector(.{
+        .initial_state = .{
+            .registers = .{
+                .cs = 0x0000,
+                .ip = 0x0100,
+                .ss = 0x4000,
+                .sp = 0x1000,
+            },
+            .flags = cpu.flags_reset | cpu.flag_carry,
+            .memory = &.{ 0x00, 0x20, 0x00, 0x30 },
+            .memory_offset = 0x0000,
+        },
+        .opcode_bytes = &.{ 0xCD, 0x00 },
+        .expected_state = .{
+            .registers = .{
+                .cs = 0x3000,
+                .ip = 0x2000,
+                .ss = 0x4000,
+                .sp = 0x0FFA,
+            },
+            .flags = cpu.flags_reset | cpu.flag_carry,
+            .memory = &.{ 0x02, 0x01, 0x00, 0x00, 0x03, 0xF0 },
+            .memory_offset = 0x40FFA,
+        },
+        .expected_step = .{ .kind = .interrupt, .vector = 0, .fault = false },
+    });
+}
+
 test "single step trap and TF set by POPF" {
     try run_vector(.{
         .initial_state = .{
@@ -184,7 +216,7 @@ test "single step trap and TF set by POPF" {
     try std.testing.expect(!state.flag_get(cpu.flag_trap));
 }
 
-test "divide error, AAM zero and NMI" {
+test "divide error, AAM zero and NMI (part 1)" {
     try run_vector(.{
         .initial_state = .{
             .registers = .{
@@ -213,7 +245,7 @@ test "divide error, AAM zero and NMI" {
             .memory = &.{ 0x00, 0x01, 0x00, 0x00, 0x03, 0xF0 },
             .memory_offset = 0x40FFA,
         },
-        .expected_step = .{ .kind = .interrupt, .vector = 0 },
+        .expected_step = .{ .kind = .interrupt, .vector = 0, .fault = true },
     });
     try run_vector(.{
         .initial_state = .{
@@ -241,8 +273,11 @@ test "divide error, AAM zero and NMI" {
             .memory = &.{ 0x00, 0x01, 0x00, 0x00, 0x02, 0xF0 },
             .memory_offset = 0x40FFA,
         },
-        .expected_step = .{ .kind = .interrupt, .vector = 0 },
+        .expected_step = .{ .kind = .interrupt, .vector = 0, .fault = true },
     });
+}
+
+test "divide error, AAM zero and NMI (part 2)" {
     try run_vector(.{
         .initial_state = .{
             .registers = .{
@@ -267,7 +302,7 @@ test "divide error, AAM zero and NMI" {
             .memory = &.{ 0x00, 0x01, 0x00, 0x00, 0x02, 0xF0 },
             .memory_offset = 0x40FFA,
         },
-        .expected_step = .{ .kind = .interrupt, .vector = 0 },
+        .expected_step = .{ .kind = .interrupt, .vector = 0, .fault = true },
     });
     try run_vector(.{
         .initial_state = .{
