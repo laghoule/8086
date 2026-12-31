@@ -27,7 +27,9 @@ Pushes of tags matching `v*` publish the five binaries, `SHA256SUMS`, and
 GitHub build-provenance attestations. The workflow pins every action to a
 full commit SHA, disables credential persistence during checkout, uses
 least-privilege permissions, and verifies the official Zig 0.17.1 archive
-against its published SHA-256 before use.
+against its published SHA-256 before use. Release artifacts use
+`ReleaseSafe`, so the CPU core's runtime assertions remain active; callers
+building with `ReleaseFast` must uphold the documented 1 MiB memory contract.
 
 ## Verifying release artifacts
 

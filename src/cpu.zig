@@ -33,6 +33,8 @@ pub const Step = struct {
     kind: StepKind = .ok,
     vector: u8 = 0,
     fault: bool = false,
+    /// Additional string iterations performed by this step (zero otherwise).
+    work: u32 = 0,
 };
 
 // Ref: Intel 8086 Family User's Manual (1979), "General Registers", p. 2-6;
@@ -385,6 +387,7 @@ pub const Cpu = struct {
                 .kind = .interrupt,
                 .vector = outcome.vector,
                 .fault = outcome.fault,
+                .work = outcome.work,
             };
         }
 
@@ -395,10 +398,10 @@ pub const Cpu = struct {
                 self.halted = false;
                 self.trigger_interrupt(1);
                 self.assert_invariants();
-                return .{ .kind = .interrupt, .vector = 1 };
+                return .{ .kind = .interrupt, .vector = 1, .work = outcome.work };
             }
             self.assert_invariants();
-            return .{ .kind = .halted };
+            return .{ .kind = .halted, .work = outcome.work };
         }
 
         if (trap_before) {
@@ -406,11 +409,11 @@ pub const Cpu = struct {
             // clearing it still traps after that instruction.
             self.trigger_interrupt(1);
             self.assert_invariants();
-            return .{ .kind = .interrupt, .vector = 1 };
+            return .{ .kind = .interrupt, .vector = 1, .work = outcome.work };
         }
 
         self.assert_invariants();
-        return .{ .kind = .ok };
+        return .{ .kind = .ok, .work = outcome.work };
     }
 
     fn decode_and_execute(self: *Cpu) CpuError!Step {

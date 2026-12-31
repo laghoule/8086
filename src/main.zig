@@ -14,6 +14,8 @@ const stack_segment: u16 = 0x0000;
 const stack_pointer: u16 = 0xFFFE;
 const output_port: u16 = 0x00E9;
 const cycle_count_max: u32 = 10_000_000;
+const work_count_max: u64 = 100_000_000;
+const output_byte_max: u64 = 1_000_000;
 
 /// 8086: INT 10h teletype, AH=0Eh.
 ///
@@ -56,6 +58,8 @@ pub fn main(init: std.process.Init) !void {
     state.registers.sp = stack_pointer;
 
     var cycle_count: u32 = 0;
+    var work_count: u64 = 0;
+    var output_byte_count: u64 = 0;
     while (cycle_count < cycle_count_max) : (cycle_count += 1) {
         const step = state.step() catch |err| {
             std.debug.print(
@@ -64,7 +68,17 @@ pub fn main(init: std.process.Init) !void {
             );
             return err;
         };
-        try flush_output(init, &state);
+        work_count += @as(u64, step.work);
+        flush_output(init, &state, &output_byte_count) catch |err| {
+            if (err == error.OutputLimitReached) {
+                std.debug.print("monitor: output limit reached\n", .{});
+            }
+            return err;
+        };
+        if (work_count > work_count_max) {
+            std.debug.print("monitor: work limit reached\n", .{});
+            return error.WorkLimitReached;
+        }
         if (step.kind == .halted) {
             return;
         }
@@ -146,17 +160,67 @@ fn load_program(init: std.process.Init, memory: []u8, path: []const u8) !void {
     @memcpy(memory[program_address..][0..program_bytes.len], program_bytes);
 }
 
-fn flush_output(init: std.process.Init, state: *cpu.Cpu) !void {
+fn flush_output(
+    init: std.process.Init,
+    state: *cpu.Cpu,
+    output_byte_count: *u64,
+) !void {
     const output = state.ports.read8(output_port);
     if (output == 0) {
         return;
     }
+    var buffer: [4]u8 = undefined;
+    const encoded = encode_output(output, &buffer);
+    const encoded_len: u64 = @intCast(encoded.len);
+    if (output_byte_count.* + encoded_len > output_byte_max) {
+        return error.OutputLimitReached;
+    }
     state.ports.write8(output_port, 0);
-    var byte: [1]u8 = .{output};
     try std.Io.File.writeStreamingAll(
         std.Io.File.stdout(),
         init.io,
-        byte[0..],
+        encoded,
+    );
+    output_byte_count.* += encoded_len;
+}
+
+fn encode_output(byte: u8, buffer: *[4]u8) []const u8 {
+    if (byte == '\n' or byte == '\t' or (byte >= 0x20 and byte <= 0x7E)) {
+        buffer[0] = byte;
+        return buffer[0..1];
+    }
+    buffer[0] = '\\';
+    buffer[1] = 'x';
+    buffer[2] = hex_digit(byte >> 4);
+    buffer[3] = hex_digit(byte & 0x0F);
+    return buffer[0..4];
+}
+
+fn hex_digit(value: u8) u8 {
+    if (value < 10) {
+        return '0' + value;
+    }
+    return 'a' + (value - 10);
+}
+
+test "output encoding escapes terminal control bytes" {
+    var control: [4]u8 = undefined;
+    try std.testing.expectEqualSlices(
+        u8,
+        "\\x1b",
+        encode_output(0x1B, &control),
+    );
+    var printable: [4]u8 = undefined;
+    try std.testing.expectEqualSlices(
+        u8,
+        "A",
+        encode_output('A', &printable),
+    );
+    var newline: [4]u8 = undefined;
+    try std.testing.expectEqualSlices(
+        u8,
+        "\n",
+        encode_output('\n', &newline),
     );
 }
 

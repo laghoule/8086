@@ -62,7 +62,7 @@ jobs:
         run: |
           set -euo pipefail
           archive="$RUNNER_TEMP/$ZIG_ASSET"
-          curl --fail --location --proto '=https' --tlsv1.2 --retry 3 \
+          curl --fail --location --proto '=https' --proto-redir '=https' --tlsv1.2 --retry 3 \
             "$ZIG_BASE_URL/$ZIG_VERSION/$ZIG_ASSET" --output "$archive"
           if command -v shasum >/dev/null 2>&1; then
             echo "$ZIG_SHA256  $archive" | shasum -a 256 --check
@@ -82,7 +82,7 @@ jobs:
           ZIG_DIR: ${{ matrix.zig_dir }}
         run: |
           $archive = Join-Path $env:RUNNER_TEMP $env:ZIG_ASSET
-          curl.exe --fail --location --proto '=https' --tlsv1.2 --retry 3 `
+          curl.exe --fail --location --proto '=https' --proto-redir '=https' --tlsv1.2 --retry 3 `
             "$env:ZIG_BASE_URL/$env:ZIG_VERSION/$env:ZIG_ASSET" --output $archive
           $actual = (Get-FileHash -Algorithm SHA256 -Path $archive).Hash.ToLowerInvariant()
           if ($actual -ne $env:ZIG_SHA256) {
@@ -144,7 +144,7 @@ jobs:
         run: |
           set -euo pipefail
           archive="$RUNNER_TEMP/$ZIG_ASSET"
-          curl --fail --location --proto '=https' --tlsv1.2 --retry 3 \
+          curl --fail --location --proto '=https' --proto-redir '=https' --tlsv1.2 --retry 3 \
             "$ZIG_BASE_URL/$ZIG_VERSION/$ZIG_ASSET" --output "$archive"
           echo "$ZIG_SHA256  $archive" | sha256sum --check
           tar -xJf "$archive" -C "$RUNNER_TEMP"

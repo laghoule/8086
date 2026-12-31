@@ -60,7 +60,9 @@ iret
 ```
 
 The monitor reads port `00E9h` after each step; using it as a teletype output
-port is therefore enough to print a character.
+port is therefore enough to print a character. Non-printable output bytes are
+escaped as `\xNN`, and the monitor enforces limits on `REP` work and total
+output bytes.
 
 ## Layout
 

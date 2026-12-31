@@ -26,13 +26,13 @@ pub fn execute(
     prefix: Prefix,
     bit_width: u8,
     operation: StringOperation,
-) void {
+) u32 {
     assert(cpu_state.memory.len == cpu.memory_bytes);
     assert(bit_width == arithmetic.bit_width_8 or
         bit_width == arithmetic.bit_width_16);
     if (prefix.repeat == .none) {
         perform(cpu_state, prefix, bit_width, operation);
-        return;
+        return 0;
     }
 
     var iterations: u32 = 0;
@@ -49,6 +49,7 @@ pub fn execute(
             }
         }
     }
+    return iterations;
 }
 
 fn perform(
@@ -655,4 +656,23 @@ test "string direction flag and segment override" {
             },
         });
     }
+}
+
+test "REP reports string iteration work" {
+    @memset(harness.test_memory[0..], 0);
+    harness.test_memory[0x100] = 0xF3; // REP
+    harness.test_memory[0x101] = 0xA4; // MOVSB
+    harness.test_memory[0x1000] = 0xAA;
+    var state = cpu.Cpu.init(harness.test_memory[0..], &harness.test_ports);
+    state.registers = .{
+        .ds = 0x0100,
+        .es = 0x2000,
+        .si = 0x0000,
+        .di = 0x0000,
+        .cx = 0x0003,
+        .ip = 0x0100,
+    };
+    const step = try state.step();
+    try std.testing.expectEqual(@as(u32, 3), step.work);
+    try std.testing.expectEqual(@as(u16, 0), state.registers.cx);
 }

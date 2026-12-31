@@ -34,6 +34,10 @@ fn success() Step {
     return .{ .kind = .ok };
 }
 
+fn success_with_work(work: u32) Step {
+    return .{ .kind = .ok, .work = work };
+}
+
 fn interrupted(vector: u8) Step {
     return .{ .kind = .interrupt, .vector = vector };
 }
@@ -257,20 +261,20 @@ fn execute_a4_af(
     assert(cpu_state.memory.len == cpu.memory_bytes);
     switch (opcode) {
         0xA4 => {
-            string.execute(cpu_state, prefix, bit_width_8, .movs);
-            return success();
+            const work = string.execute(cpu_state, prefix, bit_width_8, .movs);
+            return success_with_work(work);
         },
         0xA5 => {
-            string.execute(cpu_state, prefix, bit_width_16, .movs);
-            return success();
+            const work = string.execute(cpu_state, prefix, bit_width_16, .movs);
+            return success_with_work(work);
         },
         0xA6 => {
-            string.execute(cpu_state, prefix, bit_width_8, .cmps);
-            return success();
+            const work = string.execute(cpu_state, prefix, bit_width_8, .cmps);
+            return success_with_work(work);
         },
         0xA7 => {
-            string.execute(cpu_state, prefix, bit_width_16, .cmps);
-            return success();
+            const work = string.execute(cpu_state, prefix, bit_width_16, .cmps);
+            return success_with_work(work);
         },
         0xA8 => {
             const immediate = cpu_state.fetch8();
@@ -291,28 +295,28 @@ fn execute_a4_af(
             return success();
         },
         0xAA => {
-            string.execute(cpu_state, prefix, bit_width_8, .stos);
-            return success();
+            const work = string.execute(cpu_state, prefix, bit_width_8, .stos);
+            return success_with_work(work);
         },
         0xAB => {
-            string.execute(cpu_state, prefix, bit_width_16, .stos);
-            return success();
+            const work = string.execute(cpu_state, prefix, bit_width_16, .stos);
+            return success_with_work(work);
         },
         0xAC => {
-            string.execute(cpu_state, prefix, bit_width_8, .lods);
-            return success();
+            const work = string.execute(cpu_state, prefix, bit_width_8, .lods);
+            return success_with_work(work);
         },
         0xAD => {
-            string.execute(cpu_state, prefix, bit_width_16, .lods);
-            return success();
+            const work = string.execute(cpu_state, prefix, bit_width_16, .lods);
+            return success_with_work(work);
         },
         0xAE => {
-            string.execute(cpu_state, prefix, bit_width_8, .scas);
-            return success();
+            const work = string.execute(cpu_state, prefix, bit_width_8, .scas);
+            return success_with_work(work);
         },
         0xAF => {
-            string.execute(cpu_state, prefix, bit_width_16, .scas);
-            return success();
+            const work = string.execute(cpu_state, prefix, bit_width_16, .scas);
+            return success_with_work(work);
         },
         else => return error.IllegalOpcode,
     }
