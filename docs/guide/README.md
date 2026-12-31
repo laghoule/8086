@@ -1,8 +1,8 @@
 # CPU learning guide
 
 This guide is a practical tour of the 8086 emulator. It is not a replacement
-for the Intel manuals in `docs/`: it connects the architecture to the code,
-the tests, and small experiments you can run.
+for the Intel manuals in `docs/references/`: it connects the architecture to
+the code, the tests, and small experiments you can run.
 
 The guide assumes that you can read Zig, but it does not assume previous
 knowledge of the 8086. Each chapter starts with a small observable behavior,

@@ -5,7 +5,7 @@ architectural reference material. The PDFs are Intel publications and are not
 relicensed under the project's GPLv3 license.
 
 For a guided tour of the emulator, start with
-[`guide/README.md`](guide/README.md).
+[`../guide/README.md`](../guide/README.md).
 
 | File | Pages | Description |
 | --- | ---: | --- |

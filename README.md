@@ -19,8 +19,9 @@ This project is a learning vehicle with two goals:
   cross-compilation.
 
 The code is written to be studied. `// 8086:` comments explain architectural
-rules, `Ref:` comments point to the historical Intel manuals in `docs/`, and
-the tests serve as executable documentation of the instruction set.
+rules, `Ref:` comments point to the historical Intel manuals in
+`docs/references/`, and the tests serve as executable documentation of the
+instruction set.
 
 ## AI-assisted development
 
@@ -103,7 +104,6 @@ src/
   test_coverage.zig
   tests.zig
 docs/
-  README.md
   guide/
     README.md
     00-getting-started.md
@@ -117,20 +117,22 @@ docs/
     08-interrupts.md
     09-testing.md
     10-capstone.md
-  Intel_8086_Family_Users_Manual_1979.pdf
-  Intel_8086_8088_Programmers_Reference_1983.pdf
-  Intel_8086_8088_Hardware_Reference_1985.pdf
-  Intel_8086_Data_Sheet_231455-005.pdf
-  Intel_ASM86_Language_Reference_Manual_1985.pdf
+  references/
+    README.md
+    Intel_8086_Family_Users_Manual_1979.pdf
+    Intel_8086_8088_Programmers_Reference_1983.pdf
+    Intel_8086_8088_Hardware_Reference_1985.pdf
+    Intel_8086_Data_Sheet_231455-005.pdf
+    Intel_ASM86_Language_Reference_Manual_1985.pdf
 ```
 
 `ARCHITECTURE.md` contains the structure diagram and the decode flow.
 `DECISIONS.md` documents the choices for undocumented instructions, undefined
 flags, and interrupts. `CONTRIBUTING.md` covers validation, CI, and releases.
 `AGENTS.md` contains the conventions and invariants for
-AI coding agents. `docs/README.md` indexes the historical Intel manuals and
-their sources; implementation comments cite the relevant sections and printed
-page numbers.
+AI coding agents. `docs/references/README.md` indexes the historical Intel
+manuals and their sources; implementation comments cite the relevant sections
+and printed page numbers.
 
 ## Coverage
 

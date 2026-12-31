@@ -27,11 +27,13 @@ Read the relevant documents before changing behavior:
 2. `ARCHITECTURE.md` — state, memory, decode flow, flags, and interrupts.
 3. `DECISIONS.md` — deliberate choices for aliases, undefined flags, and
    interrupts.
-4. `docs/README.md` — historical Intel manuals and citation convention.
+4. `docs/references/README.md` — historical Intel manuals and citation
+   convention.
 5. `CONTRIBUTING.md` — validation, CI, and release workflow.
 6. The relevant `src/cpu_*.zig` module, including its colocated tests.
 
-The Intel manuals are in `docs/`. When a manual's behavior is ambiguous, make
+The Intel manuals are in `docs/references/`. When a manual's behavior is
+ambiguous, make
 a deterministic decision, document it in `DECISIONS.md`, and add a test.
 
 ## Validation
@@ -206,7 +208,7 @@ simple, and provable code over clever or compact code.
 - Do not commit, push, or open a pull request unless the user explicitly asks.
 - Keep source code, comments, and repository documentation in English.
   Reply to the user in the language of their message.
-- The project is GPLv3. The PDFs in `docs/` are historical Intel
+- The project is GPLv3. The PDFs in `docs/references/` are historical Intel
   publications and are not relicensed under GPLv3.
 - Before finishing, run the relevant checks and report exactly what was
   changed, how it was verified, and any remaining uncertainty.
