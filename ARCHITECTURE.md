@@ -59,16 +59,16 @@ Cpu.step()
   |
   +--> halted ? -----------> Step{ .halted }
   |
-  +--> cpu_prefix.fetch_prefixes()
+  +--> prefix.fetch_prefixes()
   |      segments 26/2E/36/3E, LOCK F0/F1, REP F2/F3
   |      (at most 15 prefixes, otherwise PrefixTooLong)
   |
-  +--> cpu_execute.execute_opcode()
+  +--> execute.execute_opcode()
   |      switch on the opcode byte
   |        -> execute_00_3f ... execute_f0_ff
-  |        -> cpu_operand.decode_modrm()
-  |        -> cpu_ops / cpu_arithmetic
-  |        -> cpu_control / cpu_data / cpu_string
+  |        -> operand.decode_modrm()
+  |        -> ops / arithmetic
+  |        -> control / data / string
   |
   +--> result: normal, halted, or interrupt
   |
@@ -91,7 +91,7 @@ historical aliases and the undocumented group-2 `/6` SETMO/SETMOC forms.
 
 ### ModR/M
 
-`cpu_operand.decode_modrm` implements the 8086's 24 memory modes, without SIB.
+`operand.decode_modrm` implements the 8086's 24 memory modes, without SIB.
 The combinations `[BX+SI]`, `[BX+DI]`, `[BP+SI]`, `[BP+DI]`, `[SI]`, `[DI]`,
 `[BP+disp]`, `[BX+disp]`, direct addressing, and signed displacements are
 covered. The default segment is SS whenever `BP` participates in the address,

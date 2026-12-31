@@ -30,7 +30,7 @@ Read the relevant documents before changing behavior:
 4. `docs/references/README.md` — historical Intel manuals and citation
    convention.
 5. `CONTRIBUTING.md` — validation, CI, and release workflow.
-6. The relevant `src/cpu_*.zig` module, including its colocated tests.
+6. The relevant `src/*.zig` module, including its colocated tests.
 
 The Intel manuals are in `docs/references/`. When a manual's behavior is
 ambiguous, make
