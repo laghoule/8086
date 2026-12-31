@@ -42,10 +42,11 @@ The executable is produced at `zig-out/bin/monitor`.
 ## CI and release builds
 
 `.github/workflows/ci.yml` runs the tests on Ubuntu, Windows, and macOS, then
-cross-compiles `monitor` in `ReleaseSafe` mode for Linux, Windows, and macOS
-on both `x86_64` and `aarch64`. Linux binaries use the static `musl` ABI.
+cross-compiles `monitor` in `ReleaseSafe` mode for Linux and Windows on both
+`x86_64` and `aarch64`, and for macOS on `aarch64` only. Linux binaries use
+the static `musl` ABI.
 
-Pushes of tags matching `v*` publish the six binaries, `SHA256SUMS`, and
+Pushes of tags matching `v*` publish the five binaries, `SHA256SUMS`, and
 GitHub build-provenance attestations. The workflow pins every action to a
 full commit SHA, disables credential persistence during checkout, uses
 least-privilege permissions, and verifies the official Zig 0.17.1 archive

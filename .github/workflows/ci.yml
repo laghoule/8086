@@ -39,10 +39,10 @@ jobs:
             zig_sha256: b03f477a1943673e02aca0f570e8030dffd536ce1f45cbc4d3326ec31159562e
             zig_dir: zig-x86_64-windows-0.17.1
             zig_format: zip
-          - os: macos-15-intel
-            zig_asset: zig-x86_64-macos-0.17.1.tar.xz
-            zig_sha256: 9af07b20319fbd0c92ee46ad23e81d6a782b1aaea2cfb8dcbff35f1d2c7ddbb7
-            zig_dir: zig-x86_64-macos-0.17.1
+          - os: macos-15
+            zig_asset: zig-aarch64-macos-0.17.1.tar.xz
+            zig_sha256: 75f1bc7a1e9852f17ec9a0c1895f767c4ec56d46bc8a834920eece1d0359dd8d
+            zig_dir: zig-aarch64-macos-0.17.1
             zig_format: tarxz
     steps:
       - name: Checkout repository
@@ -124,9 +124,6 @@ jobs:
           - target: aarch64-windows
             artifact_file: monitor-aarch64-windows.exe
             binary: monitor.exe
-          - target: x86_64-macos
-            artifact_file: monitor-x86_64-macos
-            binary: monitor
           - target: aarch64-macos
             artifact_file: monitor-aarch64-macos
             binary: monitor

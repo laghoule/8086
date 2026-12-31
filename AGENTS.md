@@ -60,7 +60,7 @@ Supported release targets are:
 
 - `x86_64-linux-musl`, `aarch64-linux-musl`
 - `x86_64-windows`, `aarch64-windows`
-- `x86_64-macos`, `aarch64-macos`
+- `aarch64-macos`
 
 Do not claim success unless the relevant commands actually ran and passed.
 
@@ -182,7 +182,7 @@ simple, and provable code over clever or compact code.
 ## CI and supply chain
 
 - `.github/workflows/ci.yml` tests Ubuntu, Windows, and macOS, then
-  cross-compiles all six release targets.
+  cross-compiles all five release targets.
 - Pin GitHub Actions to a full commit SHA with a version comment. Never use a
   floating tag such as `@v7`.
 - Keep `persist-credentials: false` and `submodules: false` in checkout steps.
