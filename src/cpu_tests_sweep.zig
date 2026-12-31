@@ -15,7 +15,7 @@ test "opcode sweep handles all 256 bytes" {
         const opcode: u8 = @intCast(raw_opcode);
         @memset(harness.test_memory[0..], 0);
         harness.test_memory[0] = opcode;
-        var state = cpu.Cpu.init(harness.test_memory[0..]);
+        var state = cpu.Cpu.init(harness.test_memory[0..], &harness.test_ports);
         state.registers.sp = 0x1000;
 
         const result = state.step();
@@ -45,7 +45,7 @@ test "known answer sums one through ten and stores bytes" {
     const program_index: usize = @intCast(program_address);
     @memcpy(harness.test_memory[program_index..][0..program.len], program[0..]);
 
-    var state = cpu.Cpu.init(harness.test_memory[0..]);
+    var state = cpu.Cpu.init(harness.test_memory[0..], &harness.test_ports);
     state.registers.cs = 0x1000;
     state.registers.ip = 0x0000;
     state.registers.sp = 0x1000;

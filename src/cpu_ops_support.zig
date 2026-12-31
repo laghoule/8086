@@ -9,20 +9,20 @@ const data = @import("cpu_data.zig");
 const ops = @import("cpu_ops.zig");
 const Cpu = cpu.Cpu;
 const CpuError = cpu.CpuError;
-const ExecutionOutcome = cpu.ExecutionOutcome;
+const Step = cpu.Step;
 const Prefix = operand.Prefix;
 const ModRM = operand.ModRM;
 const bit_width_8 = arithmetic.bit_width_8;
 const bit_width_16 = arithmetic.bit_width_16;
 
-fn success() ExecutionOutcome {
+fn success() Step {
     return .{ .kind = .ok };
 }
 
 pub fn execute_40_7f(
     cpu_state: *Cpu,
     opcode: u8,
-) CpuError!ExecutionOutcome {
+) CpuError!Step {
     assert(cpu_state.memory.len == cpu.memory_bytes);
     switch (opcode) {
         0x40...0x47 => {
@@ -69,7 +69,7 @@ pub fn execute_00_3f(
     cpu_state: *Cpu,
     opcode: u8,
     prefix: Prefix,
-) CpuError!ExecutionOutcome {
+) CpuError!Step {
     switch (opcode) {
         0x00...0x05,
         0x08...0x0D,
@@ -264,7 +264,7 @@ fn shift_operation(register: u3) arithmetic.ShiftOperation {
     };
 }
 
-pub fn execute_group5(cpu_state: *Cpu, prefix: Prefix) CpuError!ExecutionOutcome {
+pub fn execute_group5(cpu_state: *Cpu, prefix: Prefix) CpuError!Step {
     assert(cpu_state.memory.len == cpu.memory_bytes);
     const modrm = operand.decode_modrm(cpu_state, prefix);
     switch (modrm.reg) {

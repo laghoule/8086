@@ -3,6 +3,7 @@ const std = @import("std");
 const cpu = @import("cpu");
 
 pub var test_memory: [cpu.memory_bytes]u8 = undefined;
+pub var test_ports: cpu.PortBus = .{};
 
 pub const PortPatch = struct {
     port: u16,
@@ -30,7 +31,7 @@ pub fn run_vector(vector: TestVector) !void {
     try load_memory(vector.initial_state);
     try load_code(vector.initial_state, vector.opcode_bytes);
 
-    var state = cpu.Cpu.init(test_memory[0..]);
+    var state = cpu.Cpu.init(test_memory[0..], &test_ports);
     state.registers = vector.initial_state.registers;
     state.flags_set(vector.initial_state.flags);
     for (vector.initial_state.port_patches) |patch| {

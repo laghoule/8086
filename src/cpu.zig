@@ -30,11 +30,6 @@ pub const Step = struct {
     vector: u8 = 0,
 };
 
-pub const ExecutionOutcome = struct {
-    kind: StepKind = .ok,
-    vector: u8 = 0,
-};
-
 // Ref: Intel 8086 Family User's Manual (1979), "General Registers", p. 2-6;
 // iAPX 86/88 Programmer's Reference (1983), section 3.3, p. 3-3.
 pub const Registers = struct {
@@ -85,6 +80,8 @@ pub const flags_reset: u16 = flags_fixed;
 
 // Ref: Intel 8086 Family User's Manual (1979), "Input/Output Space",
 // p. 2-16; iAPX 86/88 Programmer's Reference (1983), section 3.5, p. 3-14.
+/// 8086: caller-owned 64 KiB I/O space. The CPU stores a pointer to it so
+/// that creating a Cpu does not copy the port bus.
 pub const PortBus = struct {
     bytes: [port_count]u8 = @splat(0),
 
@@ -121,18 +118,21 @@ pub const Cpu = struct {
     registers: Registers = .{},
     flags: u16 = flags_reset,
     memory: []u8,
-    ports: PortBus = .{},
+    ports: *PortBus,
     halted: bool = false,
     nmi_pending: bool = false,
 
-    /// The caller owns the 1 MiB memory slice. No CPU operation allocates.
-    pub fn init(memory: []u8) Cpu {
+    /// The caller owns the 1 MiB memory slice and the 64 KiB port bus.
+    /// No CPU operation allocates.
+    pub fn init(memory: []u8, ports: *PortBus) Cpu {
         assert(memory.len == memory_bytes);
-        var cpu: Cpu = .{
+        assert(ports.bytes.len == port_count);
+        var cpu_state: Cpu = .{
             .memory = memory,
+            .ports = ports,
         };
-        cpu.reset();
-        return cpu;
+        cpu_state.reset();
+        return cpu_state;
     }
 
     pub fn reset(self: *Cpu) void {
@@ -147,6 +147,7 @@ pub const Cpu = struct {
 
     pub fn assert_invariants(self: *const Cpu) void {
         assert(self.memory.len == memory_bytes);
+        assert(self.ports.bytes.len == port_count);
         assert((self.flags & flags_fixed) == flags_fixed);
         assert((self.flags & ~(flags_writable | flags_fixed)) == 0);
     }
@@ -412,10 +413,15 @@ pub const Cpu = struct {
         return .{ .kind = .ok };
     }
 
-    fn decode_and_execute(self: *Cpu) CpuError!ExecutionOutcome {
+    fn decode_and_execute(self: *Cpu) CpuError!Step {
         return @import("cpu_execute.zig").execute(self);
     }
 };
+
+comptime {
+    assert(@sizeOf(Cpu) <= 128);
+    assert(@sizeOf(PortBus) == port_count);
+}
 
 test "physical address wraps at twenty bits" {
     try std.testing.expectEqual(@as(u32, 0x00000), Cpu.physical_address(0xFFFF, 0x0010));

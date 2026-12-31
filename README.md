@@ -2,7 +2,8 @@
 
 A complete Intel 8086 emulator written in Zig 0.17.1 with no external
 dependencies. The core performs no I/O and no allocation: the 1 MiB memory is
-a slice owned by the caller. A separate `monitor` executable loads a program,
+a slice owned by the caller, and the 64 KiB port bus is caller-owned as well.
+A separate `monitor` executable loads a program,
 installs a small INT 10h handler, and displays characters written to its
 output port.
 

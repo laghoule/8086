@@ -10,7 +10,7 @@ const ops = @import("cpu_ops.zig");
 const string = @import("cpu_string.zig");
 const Cpu = cpu.Cpu;
 const CpuError = cpu.CpuError;
-const ExecutionOutcome = cpu.ExecutionOutcome;
+const Step = cpu.Step;
 const Prefix = operand.Prefix;
 const bit_width_8 = arithmetic.bit_width_8;
 const bit_width_16 = arithmetic.bit_width_16;
@@ -25,15 +25,15 @@ const execute_move_accumulator = support.execute_move_accumulator;
 const execute_shift = support.execute_shift;
 const execute_group5 = support.execute_group5;
 
-fn success() ExecutionOutcome {
+fn success() Step {
     return .{ .kind = .ok };
 }
 
-fn interrupted(vector: u8) ExecutionOutcome {
+fn interrupted(vector: u8) Step {
     return .{ .kind = .interrupt, .vector = vector };
 }
 
-fn divide_error(cpu_state: *Cpu, start_ip: u16) ExecutionOutcome {
+fn divide_error(cpu_state: *Cpu, start_ip: u16) Step {
     assert(cpu_state.memory.len == cpu.memory_bytes);
     // 8086: divide error pushes the address of the faulting instruction.
     cpu_state.registers.ip = start_ip;
@@ -41,7 +41,7 @@ fn divide_error(cpu_state: *Cpu, start_ip: u16) ExecutionOutcome {
     return interrupted(0);
 }
 
-pub fn execute(cpu_state: *Cpu) CpuError!ExecutionOutcome {
+pub fn execute(cpu_state: *Cpu) CpuError!Step {
     assert(cpu_state.memory.len == cpu.memory_bytes);
     const start_ip = cpu_state.registers.ip;
     const decoded = try fetch_prefixes(cpu_state);
@@ -61,7 +61,7 @@ fn execute_opcode(
     opcode: u8,
     prefix: Prefix,
     start_ip: u16,
-) CpuError!ExecutionOutcome {
+) CpuError!Step {
     assert(cpu_state.memory.len == cpu.memory_bytes);
     const opcode_wide: u16 = opcode;
     return switch (opcode_wide) {
@@ -87,7 +87,7 @@ fn execute_80_87(
     cpu_state: *Cpu,
     opcode: u8,
     prefix: Prefix,
-) CpuError!ExecutionOutcome {
+) CpuError!Step {
     assert(cpu_state.memory.len == cpu.memory_bytes);
     switch (opcode) {
         0x80, 0x82 => {
@@ -154,7 +154,7 @@ fn execute_88_8f(
     cpu_state: *Cpu,
     opcode: u8,
     prefix: Prefix,
-) CpuError!ExecutionOutcome {
+) CpuError!Step {
     assert(cpu_state.memory.len == cpu.memory_bytes);
     switch (opcode) {
         0x88...0x8B => {
@@ -189,7 +189,7 @@ fn execute_88_8f(
 fn execute_90_9f(
     cpu_state: *Cpu,
     opcode: u8,
-) CpuError!ExecutionOutcome {
+) CpuError!Step {
     assert(cpu_state.memory.len == cpu.memory_bytes);
     switch (opcode) {
         0x90...0x97 => {
@@ -241,7 +241,7 @@ fn execute_a0_a3(
     cpu_state: *Cpu,
     opcode: u8,
     prefix: Prefix,
-) CpuError!ExecutionOutcome {
+) CpuError!Step {
     assert(cpu_state.memory.len == cpu.memory_bytes);
     switch (opcode) {
         0xA0...0xA3 => {
@@ -256,7 +256,7 @@ fn execute_a4_af(
     cpu_state: *Cpu,
     opcode: u8,
     prefix: Prefix,
-) CpuError!ExecutionOutcome {
+) CpuError!Step {
     assert(cpu_state.memory.len == cpu.memory_bytes);
     switch (opcode) {
         0xA4 => {
@@ -324,7 +324,7 @@ fn execute_a4_af(
 fn execute_b0_bf(
     cpu_state: *Cpu,
     opcode: u8,
-) CpuError!ExecutionOutcome {
+) CpuError!Step {
     assert(cpu_state.memory.len == cpu.memory_bytes);
     switch (opcode) {
         0xB0...0xB7 => {
@@ -345,7 +345,7 @@ fn execute_c0_c9(
     cpu_state: *Cpu,
     opcode: u8,
     prefix: Prefix,
-) CpuError!ExecutionOutcome {
+) CpuError!Step {
     assert(cpu_state.memory.len == cpu.memory_bytes);
     switch (opcode) {
         // 8086: C0/C1 are undocumented aliases of C2/C3 (RET imm16/RET).
@@ -399,7 +399,7 @@ fn execute_c0_c9(
 fn execute_ca_cf(
     cpu_state: *Cpu,
     opcode: u8,
-) CpuError!ExecutionOutcome {
+) CpuError!Step {
     assert(cpu_state.memory.len == cpu.memory_bytes);
     switch (opcode) {
         0xCA => {
@@ -439,7 +439,7 @@ fn execute_d0_df(
     opcode: u8,
     prefix: Prefix,
     start_ip: u16,
-) CpuError!ExecutionOutcome {
+) CpuError!Step {
     assert(cpu_state.memory.len == cpu.memory_bytes);
     switch (opcode) {
         0xD0...0xD3 => {
@@ -488,7 +488,7 @@ fn execute_d0_df(
 fn execute_e0_e7(
     cpu_state: *Cpu,
     opcode: u8,
-) CpuError!ExecutionOutcome {
+) CpuError!Step {
     assert(cpu_state.memory.len == cpu.memory_bytes);
     switch (opcode) {
         0xE0 => {
@@ -547,7 +547,7 @@ fn execute_e0_e7(
 fn execute_e8_ef(
     cpu_state: *Cpu,
     opcode: u8,
-) CpuError!ExecutionOutcome {
+) CpuError!Step {
     assert(cpu_state.memory.len == cpu.memory_bytes);
     switch (opcode) {
         0xE8 => {
@@ -608,7 +608,7 @@ fn execute_f0_ff(
     opcode: u8,
     prefix: Prefix,
     start_ip: u16,
-) CpuError!ExecutionOutcome {
+) CpuError!Step {
     assert(cpu_state.memory.len == cpu.memory_bytes);
     switch (opcode) {
         0xF1 => return error.IllegalOpcode,

@@ -172,7 +172,7 @@ test "sixteen-bit word access wraps inside a segment" {
     harness.test_memory[0x0102] = 0xFF;
     harness.test_memory[0x0103] = 0xFF;
 
-    var state = cpu.Cpu.init(harness.test_memory[0..]);
+    var state = cpu.Cpu.init(harness.test_memory[0..], &harness.test_ports);
     state.registers.ds = 0x1000;
     state.registers.ip = 0x0100;
     const step = try state.step();

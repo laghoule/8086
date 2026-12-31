@@ -74,9 +74,10 @@ undefined are made deterministic so that tests can check every flag.
 
 ## Peripherals and external instructions
 
-- The port bus is a fixed 64 KiB array inside `Cpu`, cleared by `Cpu.reset()`.
-  A 16-bit access reads or writes two ports in little-endian order with
-  16-bit wrap-around.
+- The port bus is a caller-owned fixed 64 KiB `PortBus` referenced by `Cpu`,
+  and cleared by `Cpu.reset()`. `Cpu.init` copies neither the memory slice nor
+  the port bus. A 16-bit access reads or writes two ports in little-endian
+  order with 16-bit wrap-around.
 - LOCK is consumed as a documented no-op: there is no bus arbiter in this
   model.
 - `WAIT` is a no-op: without a coprocessor or a TEST pin, there is nothing to

@@ -165,7 +165,7 @@ test "single step trap and TF set by POPF" {
     harness.test_memory[0x1000] = 0x00;
     harness.test_memory[0x1001] = 0x01; // TF=1
 
-    var state = cpu.Cpu.init(harness.test_memory[0..]);
+    var state = cpu.Cpu.init(harness.test_memory[0..], &harness.test_ports);
     state.registers.cs = 0;
     state.registers.ip = 0x0100;
     state.registers.ss = 0x0000;

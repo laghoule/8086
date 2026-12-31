@@ -44,7 +44,8 @@ pub fn main(init: std.process.Init) !void {
         load_demo_program(memory);
     }
 
-    var state = cpu.Cpu.init(memory);
+    var ports: cpu.PortBus = .{};
+    var state = cpu.Cpu.init(memory, &ports);
     state.registers.cs = program_segment;
     state.registers.ip = program_offset;
     state.registers.ss = stack_segment;

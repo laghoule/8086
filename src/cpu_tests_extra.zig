@@ -325,7 +325,7 @@ test "illegal ModRM forms and prefix bound" {
             harness.test_memory[0x0100..][0..case.bytes.len],
             case.bytes,
         );
-        var state = cpu.Cpu.init(harness.test_memory[0..]);
+        var state = cpu.Cpu.init(harness.test_memory[0..], &harness.test_ports);
         state.registers.ip = 0x0100;
         const result = state.step();
         try std.testing.expectError(case.expected, result);
@@ -337,7 +337,7 @@ test "illegal ModRM forms and prefix bound" {
         harness.test_memory[index] = 0x26;
     }
     harness.test_memory[16] = 0x90;
-    var state = cpu.Cpu.init(harness.test_memory[0..]);
+    var state = cpu.Cpu.init(harness.test_memory[0..], &harness.test_ports);
     try std.testing.expectError(error.PrefixTooLong, state.step());
     try std.testing.expectEqual(@as(u16, 0), state.registers.ip);
 }
@@ -350,7 +350,7 @@ test "NMI wakes HLT and HLT is idempotent" {
     harness.test_memory[0x000B] = 0x30;
     harness.test_memory[0x0100] = 0xF4;
 
-    var state = cpu.Cpu.init(harness.test_memory[0..]);
+    var state = cpu.Cpu.init(harness.test_memory[0..], &harness.test_ports);
     state.registers.ip = 0x0100;
     state.registers.ss = 0x4000;
     state.registers.sp = 0x1000;

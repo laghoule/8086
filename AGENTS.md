@@ -70,7 +70,8 @@ Do not claim success unless the relevant commands actually ran and passed.
 - `Cpu.memory` is a caller-owned slice of exactly `memory_bytes` bytes.
 - CPU state uses fixed-width integers (`u8`, `u16`, `u32`). `usize` appears
   only at slice-index boundaries.
-- The port bus is the fixed `PortBus` inside `Cpu`, not an external service.
+- The port bus is a caller-owned fixed `PortBus`; `Cpu` stores only a pointer
+  to it. `Cpu.init` must not copy the port bus or the caller-owned memory.
 - `Cpu.step()` is deterministic and returns a small `Step` result.
 - No recursion. Every loop has an explicit bound.
 - Decode is a `switch` with an `else => error.IllegalOpcode` defensive branch.

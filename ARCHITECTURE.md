@@ -4,8 +4,10 @@
 
 The project separates the pure processor (`cpu`) from the demonstration
 program (`monitor`). The CPU module makes no system calls, performs no
-allocation, and contains no dynamic state. The port bus is a fixed 64 KiB
-array inside `Cpu` so that `IN` and `OUT` remain deterministic.
+allocation, and contains no dynamic state. The caller owns both the 1 MiB
+memory slice and the fixed 64 KiB `PortBus`; `Cpu` stores only a slice and a
+pointer to them, so `IN` and `OUT` remain deterministic without embedding or
+copying the port array.
 
 ```text
 +---------------------------------------------------------------+
@@ -19,18 +21,20 @@ array inside `Cpu` so that `IN` and `OUT` remain deterministic.
 |  +----------------------+                                     |
 |                                                               |
 |  +----------------------+       +--------------------------+  |
-|  | memory: []u8         |       | ports: PortBus           |  |
+|  | memory: []u8         |       | ports: *PortBus          |  |
 |  | 1,048,576 bytes      |       | 65,536 fixed bytes       |  |
-|  | owned by the caller  |       +--------------------------+  |
-|  +----------------------+                                     |
+|  | owned by the caller  |       | owned by the caller      |  |
+|  +----------------------+       +--------------------------+  |
 |                                                               |
 |  halted: bool             nmi_pending: bool                   |
 +---------------------------------------------------------------+
 ```
 
 Memory is a slice (`[]u8`) of exactly `memory_bytes` bytes, allocated by the
-caller. Architectural state fields are fixed-width integers (`u8`, `u16`,
-`u32`); `usize` appears only at slice-index boundaries.
+caller. The `PortBus` is also caller-owned; `Cpu` holds a pointer to it and
+never copies the 64 KiB array when initialized. Architectural state fields
+are fixed-width integers (`u8`, `u16`, `u32`); `usize` appears only at
+slice-index boundaries.
 
 ## Memory addressing
 
