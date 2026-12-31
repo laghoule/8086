@@ -1,3 +1,7 @@
+//! Monitor executable: loads a program, installs the INT 10h handler, runs
+//! the CPU, and prints bytes written to port 00E9h. This is the only module
+//! that allocates or performs host I/O.
+
 const std = @import("std");
 
 const cpu = @import("cpu.zig");

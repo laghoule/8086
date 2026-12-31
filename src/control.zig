@@ -1,3 +1,7 @@
+//! Control-flow, loop, and flag instructions.
+//! Relative transfers use signed 8-bit or unsigned 16-bit displacements with
+//! 16-bit IP wrap-around.
+
 const std = @import("std");
 
 const assert = std.debug.assert;

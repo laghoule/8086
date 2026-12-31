@@ -1,3 +1,6 @@
+//! Top-level instruction decode and opcode-range dispatch for 0x00-0xFF.
+//! Prefixes are fetched first; decode errors restore IP before returning.
+
 const std = @import("std");
 
 const assert = std.debug.assert;

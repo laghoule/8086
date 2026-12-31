@@ -1,3 +1,6 @@
+//! Opcode-range support for arithmetic, moves, shifts, and group encodings.
+//! Range handlers keep decode dispatch separate from instruction semantics.
+
 const std = @import("std");
 
 const assert = std.debug.assert;

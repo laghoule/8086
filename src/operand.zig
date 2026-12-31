@@ -1,3 +1,7 @@
+//! Prefix data types, ModR/M decoding, 8086 effective addresses, and
+//! operand access. There is no SIB byte; [BP+...] defaults to SS except for
+//! direct mod=00 rm=110 addressing, which uses DS.
+
 const std = @import("std");
 
 const assert = std.debug.assert;

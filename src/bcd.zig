@@ -1,3 +1,7 @@
+//! BCD adjustment instructions: DAA, DAS, AAA, AAS, AAM, and AAD.
+//! Flag behavior follows DECISIONS.md, including the deliberate choices for
+//! flags the original 8086 manual leaves undefined.
+
 const std = @import("std");
 
 const assert = std.debug.assert;

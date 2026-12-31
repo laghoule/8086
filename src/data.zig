@@ -1,3 +1,6 @@
+//! Data movement, stack, segment, LEA/LDS/LES, XCHG, CBW, and CWD helpers.
+//! Stack accesses use SS:SP and all offset arithmetic wraps at 16 bits.
+
 const std = @import("std");
 
 const assert = std.debug.assert;

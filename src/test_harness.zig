@@ -1,3 +1,6 @@
+//! Table-driven CPU test harness.
+//! Each vector resets and verifies the full 1 MiB memory and 64 KiB port bus.
+
 const std = @import("std");
 
 const cpu = @import("cpu.zig");

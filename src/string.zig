@@ -1,3 +1,6 @@
+//! String instructions and REP/REPE/REPNE repetition.
+//! SI and DI advance or retreat according to DF with 16-bit wrap-around.
+
 const std = @import("std");
 
 const assert = std.debug.assert;

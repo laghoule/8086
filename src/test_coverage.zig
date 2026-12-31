@@ -1,3 +1,6 @@
+//! Shared constructors and runner for exhaustive opcode-coverage vectors.
+//! This is test support code, not part of the emulator core.
+
 const cpu = @import("cpu.zig");
 const harness = @import("test_harness.zig");
 const run_vector = harness.run_vector;

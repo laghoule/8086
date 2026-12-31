@@ -1,3 +1,6 @@
+//! Bounded prefix decoding for segment overrides, REP/REPNE, and LOCK.
+//! At most 15 prefixes are accepted before the opcode byte.
+
 const std = @import("std");
 
 const assert = std.debug.assert;

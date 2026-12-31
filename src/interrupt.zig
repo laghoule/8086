@@ -1,3 +1,6 @@
+//! Interrupt entry and return, flag-transfer instructions, and divide-error
+//! fault handling. Interrupts push FLAGS, CS, and IP and clear IF and TF.
+
 const std = @import("std");
 
 const assert = std.debug.assert;

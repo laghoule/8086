@@ -1,3 +1,6 @@
+//! Test-root aggregator. Module tests live beside the code they exercise; this
+//! file only imports the CPU and monitor roots.
+
 const std = @import("std");
 
 test {

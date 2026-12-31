@@ -1,3 +1,7 @@
+//! ALU primitives, arithmetic flags, and multiply/divide helpers.
+//! Operand widths are explicit; BCD and shift/rotate semantics live in their
+//! own modules.
+
 const std = @import("std");
 
 const assert = std.debug.assert;

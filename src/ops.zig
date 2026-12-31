@@ -1,3 +1,6 @@
+//! Application of arithmetic/logic operations to decoded ModR/M operands.
+//! Flag calculation is delegated to arithmetic.zig.
+
 const std = @import("std");
 
 const assert = std.debug.assert;

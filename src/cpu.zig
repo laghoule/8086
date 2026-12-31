@@ -1,3 +1,7 @@
+//! Core 8086 state: registers, flags, memory, port bus, interrupts, and
+//! single-step execution. Storage is caller-owned and the core performs no
+//! allocation or I/O.
+
 const std = @import("std");
 
 const assert = std.debug.assert;

@@ -1,3 +1,6 @@
+//! Rotates, shifts, and the undocumented group-2 /6 SETMO/SETMOC forms.
+//! CL is used as a full 8-bit count; flag behavior follows DECISIONS.md.
+
 const std = @import("std");
 
 const assert = std.debug.assert;
