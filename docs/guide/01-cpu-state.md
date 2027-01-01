@@ -94,7 +94,7 @@ both caller-owned objects, and calls `reset`.
 - the port bus;
 - `halted` and `nmi_pending`.
 
-It does **not** clear memory. Memory belongs to the caller. The monitor and
+It does **not** clear memory. Memory belongs to the caller. z8086 and
 the test harness initialize it explicitly before running a program.
 
 ## A step result
@@ -109,9 +109,9 @@ the test harness initialize it explicitly before running a program.
 | `work` | Additional string iterations performed by this step |
 
 Most instructions return `.ok`. `HLT` returns `.halted`; an interrupt returns
-`.interrupt` with its vector. The `fault` field lets the monitor distinguish
+`.interrupt` with its vector. The `fault` field lets z8086 distinguish
 a divide-error fault from a software `INT 0`. The `work` field lets the
-monitor account for a `REP` instruction that performs many string iterations
+z8086 account for a `REP` instruction that performs many string iterations
 inside one step.
 
 The result is deliberately small: the caller can inspect control flow and
@@ -215,7 +215,7 @@ ports = all zero
 memory = whatever the caller put there
 ```
 
-The monitor then overwrites `CS:IP` with `1000:0000` and `SS:SP` with
+z8086 then overwrites `CS:IP` with `1000:0000` and `SS:SP` with
 `0000:FFFE`; the demo program remains at `1000:0000`.
 
 ## How tests check state

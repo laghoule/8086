@@ -153,7 +153,7 @@ write memory.
 
 The 64 KiB port bus is not memory-mapped. `IN` and `OUT` access it through
 `PortBus`, while `MOV` and other memory operands access the 1 MiB memory
-slice. Port `00E9h` is reserved by the monitor for teletype output.
+slice. Port `00E9h` is reserved by z8086 for teletype output.
 
 A 16-bit port access reads or writes two adjacent ports in little-endian
 order with 16-bit wrap-around. `PortBus` demonstrates the same wrap idea as

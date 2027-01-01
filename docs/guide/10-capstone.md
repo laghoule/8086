@@ -29,7 +29,7 @@ mov [2003h], ah  ; 88 26 03 20
 hlt              ; F4
 ```
 
-The bytes are placed at `1000:0000`. The monitor initializes `SS:SP` to
+The bytes are placed at `1000:0000`. z8086 initializes `SS:SP` to
 `0000:FFFE`; the test uses `SS:SP = 0000:1000`.
 
 ## Memory map
@@ -145,7 +145,7 @@ Step.kind = halted
 ```
 
 You can also assemble the same bytes into a file and run them through the
-monitor, but the program does not write port `00E9h`; it only stores memory.
+z8086, but the program does not write port `00E9h`; it only stores memory.
 
 ## Exercise
 

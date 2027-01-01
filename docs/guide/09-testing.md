@@ -66,7 +66,7 @@ The suite has several kinds of checks:
 │ 256-byte opcode sweep                                        │
 │   every byte decodes without an error                        │
 ├──────────────────────────────────────────────────────────────┤
-│ known-answer and monitor tests                               │
+│ known-answer and z8086 tests                               │
 │   realistic program + INT 10h output path                    │
 └──────────────────────────────────────────────────────────────┘
 ```
@@ -203,7 +203,7 @@ the end of `src/ops_support.zig` and `src/ops.zig` for examples.
   constructors.
 - [`src/execute.zig`](../../src/execute.zig): opcode sweep and known-answer
   program.
-- [`src/main.zig`](../../src/main.zig): monitor output test.
+- [`src/main.zig`](../../src/main.zig): z8086 output test.
 - [`AGENTS.md`](../../AGENTS.md): test requirements and project invariants.
 
 ## Exercise

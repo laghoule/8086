@@ -100,7 +100,7 @@ simply repeats until `CX` reaches zero. The last `F2`/`F3` prefix wins.
 
 A `REP` with `CX=0` performs no iteration. The emulator bounds one string
 instruction to `0x10000` iterations. `Step.work` reports the number of
-iterations so the monitor can enforce its `REP` work budget.
+iterations so z8086 can enforce its `REP` work budget.
 
 ## Worked example: `REP MOVSB`
 
@@ -191,7 +191,7 @@ fn advance(cpu_state: *const Cpu, index: *u16, bit_width: u8) void {
 ```
 
 `src/execute.zig` receives the iteration count from `string.execute` and
-stores it in `Step.work` through `success_with_work`; the monitor then adds
+stores it in `Step.work` through `success_with_work`; z8086 then adds
 it to its work budget.
 
 ## Read the code
@@ -244,4 +244,4 @@ Trace these cases by hand:
 3. `REP` stops when ZF becomes 0; `REPNE` stops when ZF becomes 1.
 4. No. It changes the source segment for `MOVS`, not the ES destination.
 5. The number of string iterations performed by that step, used by the
-   monitor for its work budget.
+   z8086 for its work budget.

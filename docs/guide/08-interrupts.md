@@ -102,7 +102,7 @@ software INT 0    -> Step { .kind=.interrupt, .vector=0, .fault=false }
 divide error      -> Step { .kind=.interrupt, .vector=0, .fault=true }
 ```
 
-The monitor uses `fault` to report a divide error and stop.
+z8086 uses `fault` to report a divide error and stop.
 
 ## Divide error and AAM zero
 
@@ -150,9 +150,9 @@ halted.
 NMI is edge-triggered and ignores IF. There is no maskable external IRQ
 source in this model, but IF is still stored and restored.
 
-## The monitor's INT 10h path
+## z8086's INT 10h path
 
-The monitor installs a tiny handler at `0000:0400` and points vector `10h`
+z8086 installs a tiny handler at `0000:0400` and points vector `10h`
 to it. The handler is eight bytes:
 
 ```asm
@@ -164,7 +164,7 @@ iret
 ```
 
 The sequence `CD 10` in a program therefore reaches the handler, writes
-`AL` to the output port, and returns through `IRET`. The monitor reads port
+`AL` to the output port, and returns through `IRET`. z8086 reads port
 `00E9h` after the step and prints the byte.
 
 ## Zig implementation
@@ -196,7 +196,7 @@ pub fn divide_error(cpu_state: *Cpu, start_ip: u16) Step {
 }
 ```
 
-`Step.fault` is what lets the monitor distinguish this path from a software
+`Step.fault` is what lets z8086 distinguish this path from a software
 `INT 0`, which calls `trigger_interrupt(0)` without setting `fault`.
 
 ## Read the code

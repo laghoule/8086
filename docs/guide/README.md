@@ -27,7 +27,7 @@ named test or the full suite:
 zig build test --summary all
 ```
 
-Build and run the monitor with:
+Build and run z8086 with:
 
 ```sh
 zig build
@@ -68,7 +68,7 @@ chapters for historical aliases or hardware bus timing when needed.
   indices are not used.
 - `DECISIONS.md` explains deliberate choices for undefined flags, aliases,
   and interrupts.
-- The CPU core performs no I/O and no allocation. The monitor owns I/O,
+- The CPU core performs no I/O and no allocation. z8086 owns I/O,
   allocation, and the host process.
 
 ## Source references

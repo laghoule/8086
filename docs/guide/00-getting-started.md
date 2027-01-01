@@ -4,7 +4,7 @@
 
 By the end of this chapter you should be able to explain how a character
 printed by the demo program travels from emulated memory, through the 8086
-core, through the INT 10h handler, and out of the monitor process.
+core, through the INT 10h handler, and out of the z8086 process.
 
 ## Run the demo
 
@@ -16,16 +16,16 @@ zig build test --summary all
 ./zig-out/bin/z8086
 ```
 
-The monitor should print:
+z8086 should print:
 
 ```text
 Hello from the Intel 8086!
 ```
 
 The executable is `zig-out/bin/z8086`. The CPU core is in `src/cpu.zig`;
-the monitor is a separate caller that allocates memory and performs host I/O.
+z8086 is a separate caller that allocates memory and performs host I/O.
 
-## What the monitor sets up
+## What z8086 sets up
 
 > **Reference:**
 > [1979 manual](../references/Intel_8086_Family_Users_Manual_1979.pdf),
@@ -33,7 +33,7 @@ the monitor is a separate caller that allocates memory and performs host I/O.
 > [1983 reference](../references/Intel_8086_8088_Programmers_Reference_1983.pdf),
 > section 3.5, p. 3-14.
 
-The monitor performs four setup steps before executing the program:
+z8086 performs four setup steps before executing the program:
 
 1. It allocates a 1 MiB buffer with `allocator.alloc(u8, cpu.memory_bytes)`
    and clears it.
@@ -43,12 +43,12 @@ The monitor performs four setup steps before executing the program:
 4. It creates a `Cpu` with that memory and an empty port bus, then sets
    `CS:IP` to `1000:0000` and `SS:SP` to `0000:FFFE`.
 
-The monitor loop calls `state.step()` until the CPU halts, a fault occurs,
+The z8086 loop calls `state.step()` until the CPU halts, a fault occurs,
 or a safety limit is reached. After every step it reads port `00E9h`; a
 non-zero byte is printed as a teletype character.
 
-The monitor escapes non-printable bytes as `\xNN` and enforces limits on
-`REP` work and output bytes. Those limits belong to the monitor, not to the
+z8086 escapes non-printable bytes as `\xNN` and enforces limits on
+`REP` work and output bytes. Those limits belong to z8086, not to the
 8086 architecture.
 
 ## The INT 10h handler
@@ -106,7 +106,7 @@ Follow the architectural state:
 | 3 | `CD 10` | `INT 10h` pushes FLAGS, CS, IP and loads vector `10h` |
 | 4 | handler | `CMP AH, 0Eh`; branch not taken |
 | 5 | handler | `OUT 0E9h, AL` writes `48h` to the port bus |
-| 6 | monitor | reads port `00E9h` and prints `'H'` |
+| 6 | z8086 | reads port `00E9h` and prints `'H'` |
 | 7 | handler | `IRET` restores the interrupted FLAGS, CS, IP |
 | 8 | next demo bytes | execution continues with the next character |
 
@@ -123,16 +123,16 @@ The important separation is:
 │                           │                                           │
 │                           └── state changes / writes port 00E9h       │
 │                                                                       │
-│  monitor: reads 00E9h after each step, formats the byte, writes stdout│
+│  z8086: reads 00E9h after each step, formats the byte, writes stdout  │
 └───────────────────────────────────────────────────────────────────────┘
 ```
 
-The monitor reads the port after each step, so it sees the byte written by
+z8086 reads the port after each step, so it sees the byte written by
 `OUT` on the step that executed that instruction.
 
 ## Zig implementation
 
-The monitor loop in [`src/main.zig`](../../src/main.zig) creates the CPU,
+The z8086 loop in [`src/main.zig`](../../src/main.zig) creates the CPU,
 steps it, and flushes the output port:
 
 ```zig
@@ -204,7 +204,7 @@ CD 10    INT 10h
 F4       HLT
 ```
 
-Try changing `41` to `1B` (the ESC byte). The monitor should print the
+Try changing `41` to `1B` (the ESC byte). z8086 should print the
 four-character sequence `\x1b` instead of sending a raw terminal escape.
 
 ## Read the code
@@ -215,26 +215,26 @@ Open these files with the chapter in mind:
   `load_demo_program`, `flush_output`, and `encode_output`.
 - [`src/cpu.zig`](../../src/cpu.zig): `memory_bytes`, `Cpu`, and the start
   of `Cpu.step`.
-- [`README.md`](../../README.md): build, monitor, and output-port overview.
-- [`DECISIONS.md`](../../DECISIONS.md): monitor and interrupt choices.
+- [`README.md`](../../README.md): build, z8086, and output-port overview.
+- [`DECISIONS.md`](../../DECISIONS.md): z8086 and interrupt choices.
 
 
 ## Checkpoint
 
 1. Why does the CPU core not print characters itself?
-2. Which port does the monitor reserve for output?
+2. Which port does z8086 reserve for output?
 3. Where is the demo program loaded in memory?
-4. What does `F4h` do to the monitor loop?
-5. Why must the monitor read the output port after each step rather than
+4. What does `F4h` do to the z8086 loop?
+5. Why must z8086 read the output port after each step rather than
    only after the CPU halts?
 
 ## Answers
 
-1. The CPU core is pure: it has no host I/O and no allocation. The monitor
+1. The CPU core is pure: it has no host I/O and no allocation. z8086
    owns the process boundary and turns port writes into output.
 2. Port `00E9h`.
 3. At `1000:0000`.
-4. It executes `HLT`, which makes the step result `.halted`; the monitor
+4. It executes `HLT`, which makes the step result `.halted`; z8086
    returns from its loop.
 5. A program can write the port many times before halting. Reading it after
    each step preserves each byte in execution order.
