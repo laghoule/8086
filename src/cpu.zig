@@ -28,13 +28,41 @@ pub const StepKind = enum {
     interrupt,
 };
 
+// Ref: Intel 8086 Family User's Manual (1979), "Interrupt Pointer Table",
+// p. 2-25, and "Interrupt Instructions", p. 2-46.
+/// 8086: divide error and `AAM 0` trap vector.
+pub const interrupt_vector_divide_error: u8 = 0;
+/// 8086: single-step trap vector raised when TF is set.
+pub const interrupt_vector_single_step: u8 = 1;
+/// 8086: non-maskable interrupt vector.
+pub const interrupt_vector_nmi: u8 = 2;
+/// 8086: `INT3` breakpoint vector.
+pub const interrupt_vector_breakpoint: u8 = 3;
+/// 8086: `INTO` overflow vector.
+pub const interrupt_vector_overflow: u8 = 4;
+
 /// Small deterministic result for the caller to inspect after one step.
-pub const Step = struct {
-    kind: StepKind = .ok,
-    vector: u8 = 0,
-    fault: bool = false,
-    /// Additional string iterations performed by this step (zero otherwise).
-    work: u32 = 0,
+///
+/// The union tag is the step kind, so data that only makes sense for one
+/// outcome (`interrupt_vector`, `fault`) cannot be set on another outcome.
+pub const Step = union(StepKind) {
+    ok: struct {
+        /// Additional string iterations performed by this step (zero otherwise).
+        string_iteration_count: u32 = 0,
+    },
+    halted: struct {
+        /// Additional string iterations performed by this step (zero otherwise).
+        string_iteration_count: u32 = 0,
+    },
+    interrupt: struct {
+        /// 8086: interrupt vector number (0-255), indexing the IVT at
+        /// `interrupt_vector * 4`.
+        interrupt_vector: u8,
+        /// True for a fault such as divide error, false for INT, trap, or NMI.
+        fault: bool = false,
+        /// Additional string iterations performed by this step (zero otherwise).
+        string_iteration_count: u32 = 0,
+    },
 };
 
 // Ref: Intel 8086 Family User's Manual (1979), "General Registers", p. 2-6;
@@ -262,23 +290,24 @@ pub const Cpu = struct {
 
     // Ref: Intel 8086 Family User's Manual (1979), "Interrupt Pointer Table",
     // p. 2-25, and "Interrupt Procedures", p. 2-26.
-    pub fn trigger_interrupt(self: *Cpu, vector: u8) void {
+    pub fn trigger_interrupt(self: *Cpu, interrupt_vector: u8) void {
         // 8086: an interrupt pushes FLAGS, CS and IP, clears IF and TF, then
-        // loads the 16-bit IP and CS fields from vector*4 in the IVT.
+        // loads the 16-bit IP and CS fields from interrupt_vector*4 in the
+        // IVT.
         //
         // Stack after the pushes (top is the lowest address):
         //
         //   SP ──► IP
         //          CS
         //          FLAGS
-        const vector_offset: u16 = @as(u16, vector) * 4;
+        const interrupt_vector_offset: u16 = @as(u16, interrupt_vector) * 4;
         self.push16(self.flags_get());
         self.flag_set(flag_interrupt, false);
         self.flag_set(flag_trap, false);
         self.push16(self.registers.cs);
         self.push16(self.registers.ip);
-        self.registers.ip = self.read_memory16(0, vector_offset);
-        self.registers.cs = self.read_memory16(0, vector_offset + 2);
+        self.registers.ip = self.read_memory16(0, interrupt_vector_offset);
+        self.registers.cs = self.read_memory16(0, interrupt_vector_offset + 2);
     }
 
     pub fn get_register8(self: *const Cpu, index: u3) u8 {
@@ -378,13 +407,15 @@ pub const Cpu = struct {
             // 8086: NMI is edge-triggered, ignores IF, and wakes HLT.
             self.nmi_pending = false;
             self.halted = false;
-            self.trigger_interrupt(2);
+            self.trigger_interrupt(interrupt_vector_nmi);
             self.assert_invariants();
-            return .{ .kind = .interrupt, .vector = 2 };
+            return .{ .interrupt = .{
+                .interrupt_vector = interrupt_vector_nmi,
+            } };
         }
 
         if (self.halted) {
-            return .{ .kind = .halted };
+            return .{ .halted = .{} };
         }
 
         const start_ip = self.registers.ip;
@@ -397,39 +428,41 @@ pub const Cpu = struct {
             return err;
         };
 
-        if (outcome.kind == .interrupt) {
-            self.assert_invariants();
-            return .{
-                .kind = .interrupt,
-                .vector = outcome.vector,
-                .fault = outcome.fault,
-                .work = outcome.work,
-            };
-        }
-
-        if (outcome.kind == .halted) {
-            if (trap_before) {
-                // A single-step trap is an interrupt and therefore resumes
-                // execution instead of leaving the CPU stopped.
-                self.halted = false;
-                self.trigger_interrupt(1);
+        switch (outcome) {
+            .interrupt => {
                 self.assert_invariants();
-                return .{ .kind = .interrupt, .vector = 1, .work = outcome.work };
-            }
-            self.assert_invariants();
-            return .{ .kind = .halted, .work = outcome.work };
+                return outcome;
+            },
+            .halted => |halted| {
+                if (trap_before) {
+                    // A single-step trap is an interrupt and therefore
+                    // resumes execution instead of leaving the CPU stopped.
+                    self.halted = false;
+                    self.trigger_interrupt(interrupt_vector_single_step);
+                    self.assert_invariants();
+                    return .{ .interrupt = .{
+                        .interrupt_vector = interrupt_vector_single_step,
+                        .string_iteration_count = halted.string_iteration_count,
+                    } };
+                }
+                self.assert_invariants();
+                return outcome;
+            },
+            .ok => |ok| {
+                if (trap_before) {
+                    // 8086: TF is sampled before the instruction, so POPF or
+                    // IRET clearing it still traps after that instruction.
+                    self.trigger_interrupt(interrupt_vector_single_step);
+                    self.assert_invariants();
+                    return .{ .interrupt = .{
+                        .interrupt_vector = interrupt_vector_single_step,
+                        .string_iteration_count = ok.string_iteration_count,
+                    } };
+                }
+                self.assert_invariants();
+                return outcome;
+            },
         }
-
-        if (trap_before) {
-            // 8086: TF is sampled before the instruction, so POPF or IRET
-            // clearing it still traps after that instruction.
-            self.trigger_interrupt(1);
-            self.assert_invariants();
-            return .{ .kind = .interrupt, .vector = 1, .work = outcome.work };
-        }
-
-        self.assert_invariants();
-        return .{ .kind = .ok, .work = outcome.work };
     }
 
     fn decode_and_execute(self: *Cpu) CpuError!Step {
@@ -468,14 +501,17 @@ test "NMI wakes HLT and HLT is idempotent" {
     state.registers.sp = 0x1000;
 
     const halt_step = try state.step();
-    try std.testing.expectEqual(StepKind.halted, halt_step.kind);
+    try std.testing.expectEqual(StepKind.halted, std.meta.activeTag(halt_step));
     const halted_again = try state.step();
-    try std.testing.expectEqual(StepKind.halted, halted_again.kind);
+    try std.testing.expectEqual(StepKind.halted, std.meta.activeTag(halted_again));
 
     state.request_nmi();
     const nmi_step = try state.step();
-    try std.testing.expectEqual(StepKind.interrupt, nmi_step.kind);
-    try std.testing.expectEqual(@as(u8, 2), nmi_step.vector);
+    try std.testing.expectEqual(StepKind.interrupt, std.meta.activeTag(nmi_step));
+    try std.testing.expectEqual(
+        interrupt_vector_nmi,
+        nmi_step.interrupt.interrupt_vector,
+    );
     try std.testing.expect(!state.halted);
     try std.testing.expectEqual(@as(u16, 0x2000), state.registers.ip);
     try std.testing.expectEqual(@as(u16, 0x3000), state.registers.cs);

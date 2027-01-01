@@ -60,7 +60,7 @@ execute_opcode(opcode, prefix, start_ip)
    └── call the semantic helper
    │
    ▼
-Step { .kind, .vector, .fault, .work }
+Step { .ok | .halted | .interrupt }
    │
    ├── TF was set before the instruction? ──► vector 1
    ▼

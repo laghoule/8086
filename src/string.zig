@@ -43,7 +43,8 @@ pub fn execute(
     //                 ├─ CMPS/SCAS: check ZF and prefix
     //                 └─ other op: repeat until CX == 0
     //
-    // iterations is both the loop bound and the work reported in Step.work.
+    // iterations is both the loop bound and the count reported in
+    // Step.string_iteration_count.
     var iterations: u32 = 0;
     while (cpu_state.registers.cx != 0 and iterations < 0x10000) : (iterations += 1) {
         perform(cpu_state, prefix, bit_width, operation);
@@ -667,7 +668,7 @@ test "string direction flag and segment override" {
     }
 }
 
-test "REP reports string iteration work" {
+test "REP reports string iteration count" {
     @memset(harness.test_memory[0..], 0);
     harness.test_memory[0x100] = 0xF3; // REP
     harness.test_memory[0x101] = 0xA4; // MOVSB
@@ -682,6 +683,6 @@ test "REP reports string iteration work" {
         .ip = 0x0100,
     };
     const step = try state.step();
-    try std.testing.expectEqual(@as(u32, 3), step.work);
+    try std.testing.expectEqual(@as(u32, 3), step.ok.string_iteration_count);
     try std.testing.expectEqual(@as(u16, 0), state.registers.cx);
 }

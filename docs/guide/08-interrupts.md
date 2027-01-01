@@ -37,7 +37,8 @@ the new `CS`.
 
 ```text
                    ┌──────────────────────────────┐
-                   │ trigger_interrupt(vector)    │
+                   │ trigger_interrupt(           │
+                   │   interrupt_vector)          │
                    └──────────────┬───────────────┘
                                   │
                                   ▼
@@ -45,7 +46,7 @@ the new `CS`.
                          clear IF, clear TF
                          push CS
                          push IP
-                         load IP, CS from vector*4
+                         load IP, CS from interrupt_vector*4
                                   │
                                   ▼
                          new CS:IP
@@ -98,11 +99,13 @@ retry or diagnose the faulting instruction, so `divide_error` restores
 The `Step` result distinguishes the two vector-0 cases:
 
 ```text
-software INT 0    -> Step { .kind=.interrupt, .vector=0, .fault=false }
-divide error      -> Step { .kind=.interrupt, .vector=0, .fault=true }
+software INT 0    -> .{ .interrupt = .{ .interrupt_vector = 0, .fault = false } }
+divide error      -> .{ .interrupt = .{ .interrupt_vector = 0, .fault = true } }
 ```
 
-z8086 uses `fault` to report a divide error and stop.
+z8086 uses the `.interrupt` payload's `fault` field to report a divide error
+and stop. The named `interrupt_vector_*` constants in `src/cpu.zig` identify
+the processor-reserved vectors.
 
 ## Divide error and AAM zero
 
@@ -152,7 +155,7 @@ source in this model, but IF is still stored and restored.
 
 ## z8086's INT 10h path
 
-z8086 installs a tiny handler at `0000:0400` and points vector `10h`
+z8086 installs a tiny handler at `0000:0400` and points interrupt vector `10h`
 to it. The handler is eight bytes:
 
 ```asm
@@ -172,15 +175,15 @@ The sequence `CD 10` in a program therefore reaches the handler, writes
 The architectural push order in [`src/cpu.zig`](../../src/cpu.zig) is:
 
 ```zig
-pub fn trigger_interrupt(self: *Cpu, vector: u8) void {
-    const vector_offset: u16 = @as(u16, vector) * 4;
+pub fn trigger_interrupt(self: *Cpu, interrupt_vector: u8) void {
+    const interrupt_vector_offset: u16 = @as(u16, interrupt_vector) * 4;
     self.push16(self.flags_get());
     self.flag_set(flag_interrupt, false);
     self.flag_set(flag_trap, false);
     self.push16(self.registers.cs);
     self.push16(self.registers.ip);
-    self.registers.ip = self.read_memory16(0, vector_offset);
-    self.registers.cs = self.read_memory16(0, vector_offset + 2);
+    self.registers.ip = self.read_memory16(0, interrupt_vector_offset);
+    self.registers.cs = self.read_memory16(0, interrupt_vector_offset + 2);
 }
 ```
 
@@ -191,13 +194,17 @@ faulting instruction address before using the same interrupt mechanism:
 pub fn divide_error(cpu_state: *Cpu, start_ip: u16) Step {
     // 8086: divide error pushes the address of the faulting instruction.
     cpu_state.registers.ip = start_ip;
-    cpu_state.trigger_interrupt(0);
-    return .{ .kind = .interrupt, .vector = 0, .fault = true };
+    cpu_state.trigger_interrupt(cpu.interrupt_vector_divide_error);
+    return .{ .interrupt = .{
+        .interrupt_vector = cpu.interrupt_vector_divide_error,
+        .fault = true,
+    } };
 }
 ```
 
-`Step.fault` is what lets z8086 distinguish this path from a software
-`INT 0`, which calls `trigger_interrupt(0)` without setting `fault`.
+The `.interrupt` payload's `fault` field is what lets z8086 distinguish this
+path from a software `INT 0`, which uses the same divide-error vector without
+setting `fault`.
 
 ## Read the code
 
@@ -229,10 +236,10 @@ Tests to read:
 Trace each case:
 
 1. `CD 10` at `0000:0100`, `SS:SP=4000:1000`. What are the stack bytes,
-   new CS:IP, and `Step.kind`?
+   new CS:IP, and the `Step` tag?
 2. `INT3` at `0000:0100`. What IP is pushed?
-3. `DIV` with divisor 0 at `0000:0100`. What IP is pushed and what is
-   `Step.fault`?
+3. `DIV` with divisor 0 at `0000:0100`. What IP is pushed and what is the
+   `.interrupt` payload's `fault` field?
 4. `NOP` with `TF=1` at `0000:0100`. Which vector runs after `NOP`?
 5. `POPF` that clears TF while TF was set. Does a trap occur after `POPF`?
 
@@ -242,7 +249,8 @@ Trace each case:
 1. How many bytes does one vector-table entry occupy?
 2. What are the stack words pushed by an interrupt, top to bottom?
 3. Why does a divide error restore `start_ip`?
-4. How does `Step.fault` distinguish divide error from `INT 0`?
+4. How does the `.interrupt` payload's `fault` field distinguish divide error
+   from `INT 0`?
 5. When is TF sampled?
 
 ## Answers
@@ -251,6 +259,6 @@ Trace each case:
 2. IP is on top, then CS, then FLAGS.
 3. The faulting instruction must be reported/retried, so its own address is
    pushed rather than the next instruction.
-4. `Step.fault` is true only for the fault path; software `INT 0` has
-   `fault=false`.
+4. The `.interrupt` payload's `fault` field is true only for the fault path;
+   software `INT 0` has `fault=false`.
 5. Before executing the instruction, at the start of `Cpu.step()`.

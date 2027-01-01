@@ -48,8 +48,8 @@ or a safety limit is reached. After every step it reads port `00E9h`; a
 non-zero byte is printed as a teletype character.
 
 z8086 escapes non-printable bytes as `\xNN` and enforces limits on
-`REP` work and output bytes. Those limits belong to z8086, not to the
-8086 architecture.
+`REP` string iterations and output bytes. Those limits belong to z8086, not
+to the 8086 architecture.
 
 ## The INT 10h handler
 
@@ -143,19 +143,23 @@ state.registers.ip = program_offset;
 state.registers.ss = stack_segment;
 state.registers.sp = stack_pointer;
 
-var cycle_count: u32 = 0;
-while (cycle_count < cycle_count_max) : (cycle_count += 1) {
+var step_count: u32 = 0;
+while (step_count < step_count_max) : (step_count += 1) {
     const step = state.step() catch |err| {
         // ... report the CPU error
         return err;
     };
-    work_count += @as(u64, step.work);
+    string_iteration_count += @as(u64, step_string_iteration_count(step));
     flush_output(init, &state, &output_byte_count) catch |err| {
         // ... report an output-limit error
         return err;
     };
-    if (step.kind == .halted) {
-        return;
+    switch (step) {
+        .ok => {},
+        .halted => return,
+        .interrupt => |interrupt| {
+            // ... report a divide-error fault
+        },
     }
 }
 ```

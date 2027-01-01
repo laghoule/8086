@@ -58,7 +58,7 @@ undefined are made deterministic so that tests can check every flag.
 ## Interrupts and exceptions
 
 - `INT n`, `INT3`, `INTO`, NMI, and divide error push FLAGS, CS, and IP,
-  clear IF and TF, and then load the vector from the table at
+  clear IF and TF, and then load the interrupt vector from the table at
   `00000h-003FFh`.
 - `INT3` and `INTO` push the address of the next instruction. Divide error
   and `AAM 0` push the address of the faulting instruction.
@@ -73,7 +73,7 @@ undefined are made deterministic so that tests can check every flag.
 - The interrupt shadow after `MOV SS`/`POP SS` is not modeled because no
   external maskable IRQ enters the core.
 - `HLT` sets `halted`. A pending NMI wakes the processor. A second call to
-  `step()` on a halted processor returns `.halted`.
+  `step()` on a halted processor returns the `.halted` variant.
 
 ## Peripherals and external instructions
 

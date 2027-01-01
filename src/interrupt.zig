@@ -18,15 +18,18 @@ pub fn divide_error(cpu_state: *Cpu, start_ip: u16) Step {
     assert(cpu_state.memory.len == cpu.memory_bytes);
     // 8086: divide error pushes the address of the faulting instruction.
     cpu_state.registers.ip = start_ip;
-    cpu_state.trigger_interrupt(0);
-    return .{ .kind = .interrupt, .vector = 0, .fault = true };
+    cpu_state.trigger_interrupt(cpu.interrupt_vector_divide_error);
+    return .{ .interrupt = .{
+        .interrupt_vector = cpu.interrupt_vector_divide_error,
+        .fault = true,
+    } };
 }
 
 // Ref: Intel 8086 Family User's Manual (1979), "Interrupt Instructions",
 // p. 2-46.
-pub fn interrupt(cpu_state: *Cpu, vector: u8) void {
+pub fn interrupt(cpu_state: *Cpu, interrupt_vector: u8) void {
     assert(cpu_state.memory.len == cpu.memory_bytes);
-    cpu_state.trigger_interrupt(vector);
+    cpu_state.trigger_interrupt(interrupt_vector);
 }
 
 pub fn interrupt_if_overflow(cpu_state: *Cpu) bool {
@@ -34,7 +37,7 @@ pub fn interrupt_if_overflow(cpu_state: *Cpu) bool {
     if (!cpu_state.flag_get(flag_overflow)) {
         return false;
     }
-    cpu_state.trigger_interrupt(4);
+    cpu_state.trigger_interrupt(cpu.interrupt_vector_overflow);
     return true;
 }
 
@@ -109,7 +112,7 @@ test "INT, INT3, INTO and IRET (part 1)" {
             .memory = &.{ 0x02, 0x01, 0x00, 0x00, 0x03, 0xF3 },
             .memory_offset = 0x40FFA,
         },
-        .expected_step = .{ .kind = .interrupt, .vector = 0x10 },
+        .expected_step = .{ .interrupt = .{ .interrupt_vector = 0x10 } },
     });
     try run_vector(.{
         .initial_state = .{
@@ -135,7 +138,7 @@ test "INT, INT3, INTO and IRET (part 1)" {
             .memory = &.{ 0x01, 0x01, 0x00, 0x00, 0x03, 0xF0 },
             .memory_offset = 0x40FFA,
         },
-        .expected_step = .{ .kind = .interrupt, .vector = 3 },
+        .expected_step = .{ .interrupt = .{ .interrupt_vector = 3 } },
     });
 }
 
@@ -164,7 +167,7 @@ test "INT, INT3, INTO and IRET (part 2)" {
             .memory = &.{ 0x01, 0x01, 0x00, 0x00, 0x02, 0xF8 },
             .memory_offset = 0x40FFA,
         },
-        .expected_step = .{ .kind = .interrupt, .vector = 4 },
+        .expected_step = .{ .interrupt = .{ .interrupt_vector = 4 } },
     });
     try run_vector(.{
         .initial_state = .{
@@ -229,7 +232,7 @@ test "software INT 0 is not a divide-error fault" {
             .memory = &.{ 0x02, 0x01, 0x00, 0x00, 0x03, 0xF0 },
             .memory_offset = 0x40FFA,
         },
-        .expected_step = .{ .kind = .interrupt, .vector = 0, .fault = false },
+        .expected_step = .{ .interrupt = .{ .interrupt_vector = 0, .fault = false } },
     });
 }
 
@@ -258,7 +261,7 @@ test "single step trap and TF set by POPF" {
             .memory = &.{ 0x01, 0x01, 0x00, 0x00, 0x02, 0xF1 },
             .memory_offset = 0x40FFA,
         },
-        .expected_step = .{ .kind = .interrupt, .vector = 1 },
+        .expected_step = .{ .interrupt = .{ .interrupt_vector = 1 } },
     });
 
     @memset(harness.test_memory[0..], 0);
@@ -278,13 +281,16 @@ test "single step trap and TF set by POPF" {
     state.registers.sp = 0x1000;
 
     const popf_step = try state.step();
-    try std.testing.expectEqual(cpu.StepKind.ok, popf_step.kind);
+    try std.testing.expectEqual(cpu.StepKind.ok, std.meta.activeTag(popf_step));
     try std.testing.expect(state.flag_get(cpu.flag_trap));
     try std.testing.expectEqual(@as(u16, 0x0101), state.registers.ip);
 
     const trap_step = try state.step();
-    try std.testing.expectEqual(cpu.StepKind.interrupt, trap_step.kind);
-    try std.testing.expectEqual(@as(u8, 1), trap_step.vector);
+    try std.testing.expectEqual(cpu.StepKind.interrupt, std.meta.activeTag(trap_step));
+    try std.testing.expectEqual(
+        cpu.interrupt_vector_single_step,
+        trap_step.interrupt.interrupt_vector,
+    );
     try std.testing.expectEqual(@as(u16, 0x2000), state.registers.ip);
     try std.testing.expectEqual(@as(u16, 0x3000), state.registers.cs);
     try std.testing.expect(!state.flag_get(cpu.flag_trap));
@@ -319,7 +325,7 @@ test "divide error, AAM zero and NMI (part 1)" {
             .memory = &.{ 0x00, 0x01, 0x00, 0x00, 0x03, 0xF0 },
             .memory_offset = 0x40FFA,
         },
-        .expected_step = .{ .kind = .interrupt, .vector = 0, .fault = true },
+        .expected_step = .{ .interrupt = .{ .interrupt_vector = 0, .fault = true } },
     });
     try run_vector(.{
         .initial_state = .{
@@ -347,7 +353,7 @@ test "divide error, AAM zero and NMI (part 1)" {
             .memory = &.{ 0x00, 0x01, 0x00, 0x00, 0x02, 0xF0 },
             .memory_offset = 0x40FFA,
         },
-        .expected_step = .{ .kind = .interrupt, .vector = 0, .fault = true },
+        .expected_step = .{ .interrupt = .{ .interrupt_vector = 0, .fault = true } },
     });
 }
 
@@ -376,7 +382,7 @@ test "divide error, AAM zero and NMI (part 2)" {
             .memory = &.{ 0x00, 0x01, 0x00, 0x00, 0x02, 0xF0 },
             .memory_offset = 0x40FFA,
         },
-        .expected_step = .{ .kind = .interrupt, .vector = 0, .fault = true },
+        .expected_step = .{ .interrupt = .{ .interrupt_vector = 0, .fault = true } },
     });
     try run_vector(.{
         .initial_state = .{
@@ -404,7 +410,7 @@ test "divide error, AAM zero and NMI (part 2)" {
             .memory = &.{ 0x00, 0x01, 0x00, 0x00, 0x02, 0xF3 },
             .memory_offset = 0x40FFA,
         },
-        .expected_step = .{ .kind = .interrupt, .vector = 2 },
+        .expected_step = .{ .interrupt = .{ .interrupt_vector = 2 } },
         .request_nmi = true,
     });
 }

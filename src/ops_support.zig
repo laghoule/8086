@@ -22,7 +22,7 @@ const bit_width_8 = arithmetic.bit_width_8;
 const bit_width_16 = arithmetic.bit_width_16;
 
 fn success() Step {
-    return .{ .kind = .ok };
+    return .{ .ok = .{} };
 }
 
 pub fn execute_40_7f(

@@ -364,7 +364,7 @@ test "sixteen-bit word access wraps inside a segment" {
     state.registers.ds = 0x1000;
     state.registers.ip = 0x0100;
     const step = try state.step();
-    try std.testing.expectEqual(cpu.StepKind.ok, step.kind);
+    try std.testing.expectEqual(cpu.StepKind.ok, std.meta.activeTag(step));
     try std.testing.expectEqual(@as(u16, 0x1234), state.registers.ax);
     try std.testing.expectEqual(@as(u16, 0x0104), state.registers.ip);
 }

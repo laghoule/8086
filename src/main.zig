@@ -13,8 +13,8 @@ const program_offset: u16 = 0x0000;
 const stack_segment: u16 = 0x0000;
 const stack_pointer: u16 = 0xFFFE;
 const output_port: u16 = 0x00E9;
-const cycle_count_max: u32 = 10_000_000;
-const work_count_max: u64 = 100_000_000;
+const step_count_max: u32 = 10_000_000;
+const string_iteration_count_max: u64 = 100_000_000;
 const output_byte_max: u64 = 1_000_000;
 
 /// 8086: INT 10h teletype, AH=0Eh.
@@ -57,10 +57,10 @@ pub fn main(init: std.process.Init) !void {
     state.registers.ss = stack_segment;
     state.registers.sp = stack_pointer;
 
-    var cycle_count: u32 = 0;
-    var work_count: u64 = 0;
+    var step_count: u32 = 0;
+    var string_iteration_count: u64 = 0;
     var output_byte_count: u64 = 0;
-    while (cycle_count < cycle_count_max) : (cycle_count += 1) {
+    while (step_count < step_count_max) : (step_count += 1) {
         const step = state.step() catch |err| {
             std.debug.print(
                 "z8086: CPU stopped at {x:04}:{x:04}: {s}\n",
@@ -68,30 +68,41 @@ pub fn main(init: std.process.Init) !void {
             );
             return err;
         };
-        work_count += @as(u64, step.work);
+        string_iteration_count += @as(u64, step_string_iteration_count(step));
         flush_output(init, &state, &output_byte_count) catch |err| {
             if (err == error.OutputLimitReached) {
                 std.debug.print("z8086: output limit reached\n", .{});
             }
             return err;
         };
-        if (work_count > work_count_max) {
-            std.debug.print("z8086: work limit reached\n", .{});
-            return error.WorkLimitReached;
+        if (string_iteration_count > string_iteration_count_max) {
+            std.debug.print("z8086: string iteration limit reached\n", .{});
+            return error.StringIterationLimitReached;
         }
-        if (step.kind == .halted) {
-            return;
-        }
-        if (step.kind == .interrupt and step.fault) {
-            std.debug.print(
-                "z8086: divide error at {x:04}:{x:04}\n",
-                .{ state.registers.cs, state.registers.ip },
-            );
-            return error.DivideError;
+        switch (step) {
+            .ok => {},
+            .halted => return,
+            .interrupt => |interrupt| {
+                if (interrupt.fault) {
+                    std.debug.print(
+                        "z8086: divide error at {x:04}:{x:04}\n",
+                        .{ state.registers.cs, state.registers.ip },
+                    );
+                    return error.DivideError;
+                }
+            },
         }
     }
-    std.debug.print("z8086: cycle limit reached\n", .{});
-    return error.CycleLimitReached;
+    std.debug.print("z8086: step limit reached\n", .{});
+    return error.StepLimitReached;
+}
+
+fn step_string_iteration_count(step: cpu.Step) u32 {
+    return switch (step) {
+        .ok => |ok| ok.string_iteration_count,
+        .halted => |halted| halted.string_iteration_count,
+        .interrupt => |interrupt| interrupt.string_iteration_count,
+    };
 }
 
 // Ref: Intel 8086 Family User's Manual (1979), "Interrupt Pointer Table",
@@ -107,13 +118,13 @@ fn install_handler(memory: []u8) void {
         handler_bytes[0..],
     );
 
-    // 8086: vector 10h occupies bytes 00040h..00043h, little-endian.
-    const vector_physical = cpu.Cpu.physical_address(0, 0x0010 * 4);
-    const vector_address: usize = @intCast(vector_physical);
-    memory[vector_address] = @truncate(handler_offset);
-    memory[vector_address + 1] = @truncate(handler_offset >> 8);
-    memory[vector_address + 2] = @truncate(handler_segment);
-    memory[vector_address + 3] = @truncate(handler_segment >> 8);
+    // 8086: interrupt vector 10h occupies bytes 00040h..00043h, little-endian.
+    const interrupt_vector_physical = cpu.Cpu.physical_address(0, 0x0010 * 4);
+    const interrupt_vector_address: usize = @intCast(interrupt_vector_physical);
+    memory[interrupt_vector_address] = @truncate(handler_offset);
+    memory[interrupt_vector_address + 1] = @truncate(handler_offset >> 8);
+    memory[interrupt_vector_address + 2] = @truncate(handler_segment);
+    memory[interrupt_vector_address + 3] = @truncate(handler_segment >> 8);
     assert_handler_bytes(memory);
 }
 
@@ -240,8 +251,8 @@ test "demo program prints through the INT 10h handler" {
 
     var output: [demo_message.len]u8 = undefined;
     var output_len: usize = 0;
-    var cycle_count: u32 = 0;
-    while (cycle_count < 1000) : (cycle_count += 1) {
+    var step_count: u32 = 0;
+    while (step_count < 1000) : (step_count += 1) {
         const step = try state.step();
         const value = state.ports.read8(output_port);
         if (value != 0) {
@@ -250,8 +261,10 @@ test "demo program prints through the INT 10h handler" {
             output[output_len] = value;
             output_len += 1;
         }
-        if (step.kind == .halted) {
-            break;
+        switch (step) {
+            .ok => {},
+            .halted => break,
+            .interrupt => {},
         }
     }
     try std.testing.expectEqual(@as(usize, demo_message.len), output_len);

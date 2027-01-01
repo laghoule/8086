@@ -99,8 +99,8 @@ simply repeats until `CX` reaches zero. The last `F2`/`F3` prefix wins.
 ```
 
 A `REP` with `CX=0` performs no iteration. The emulator bounds one string
-instruction to `0x10000` iterations. `Step.work` reports the number of
-iterations so z8086 can enforce its `REP` work budget.
+instruction to `0x10000` iterations. `string_iteration_count` reports the
+number of iterations so z8086 can enforce its `REP` string-iteration budget.
 
 ## Worked example: `REP MOVSB`
 
@@ -121,7 +121,7 @@ Bytes `F3 A4` are `REP MOVSB`. The CPU executes three iterations:
 | 2 | `BB` | `[2000:0001]=BB` | 0002 | 0002 | 0001 |
 | 3 | `CC` | `[2000:0002]=CC` | 0003 | 0003 | 0000 |
 
-The final `Step` has `kind = .ok` and `work = 3`.
+The final `Step` is `.ok` with `string_iteration_count = 3`.
 
 ## Direction example
 
@@ -157,7 +157,8 @@ SCAS:  flags = AL/AX - ES:DI
 ## Zig implementation
 
 The repetition loop in [`src/string.zig`](../../src/string.zig) is the
-clearest place to see the `CX`, `ZF`, and `Step.work` relationship:
+clearest place to see the `CX`, `ZF`, and `string_iteration_count`
+relationship:
 
 ```zig
 var iterations: u32 = 0;
@@ -191,8 +192,8 @@ fn advance(cpu_state: *const Cpu, index: *u16, bit_width: u8) void {
 ```
 
 `src/execute.zig` receives the iteration count from `string.execute` and
-stores it in `Step.work` through `success_with_work`; z8086 then adds
-it to its work budget.
+stores it in the `Step` payload through `success_with_string_iteration_count`;
+z8086 then adds it to its string-iteration budget.
 
 ## Read the code
 
@@ -200,7 +201,7 @@ it to its work budget.
   string helpers, `advance`, and `REP` handling.
 - [`src/operand.zig`](../../src/operand.zig): `Prefix` and `Repeat`.
 - [`src/execute.zig`](../../src/execute.zig): `execute_a4_af` dispatch and
-  `Step.work`.
+  `string_iteration_count`.
 - [`DECISIONS.md`](../../DECISIONS.md): string and repetition choices.
 
 ## Verify
@@ -216,7 +217,7 @@ Tests to read:
 - `src/string.zig`: `REP and REPE/REPNE string operations (part 1)` through
   `(part 5)`.
 - `src/string.zig`: `string direction flag and segment override`.
-- `src/string.zig`: `REP reports string iteration work`.
+- `src/string.zig`: `REP reports string iteration count`.
 
 ## Exercise
 
@@ -226,7 +227,7 @@ Trace these cases by hand:
 2. `REPE CMPSB` with `CX=3` and the first two bytes equal, third different.
 3. `REP STOSB` with `AL=2A`, `CX=4`, `ES:DI=2000:0000`.
 4. `SCASB` with `AL=00` and destination byte `01`.
-5. What is `Step.work` for `REP MOVSW` with `CX=2`?
+5. What is `string_iteration_count` for `REP MOVSW` with `CX=2`?
 
 
 ## Checkpoint
@@ -235,7 +236,7 @@ Trace these cases by hand:
 2. What does `DF=1` do to SI and DI?
 3. What is the difference between `REP` and `REPNE` for `SCAS`?
 4. Does a segment override change the destination of `MOVS`?
-5. What does `Step.work` add to `Step`?
+5. What does `string_iteration_count` add to a `Step`?
 
 ## Answers
 
@@ -244,4 +245,4 @@ Trace these cases by hand:
 3. `REP` stops when ZF becomes 0; `REPNE` stops when ZF becomes 1.
 4. No. It changes the source segment for `MOVS`, not the ES destination.
 5. The number of string iterations performed by that step, used by the
-   z8086 for its work budget.
+   z8086 for its string-iteration budget.

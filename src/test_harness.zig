@@ -27,7 +27,7 @@ pub const TestVector = struct {
     initial_state: TestState,
     opcode_bytes: []const u8,
     expected_state: TestState,
-    expected_step: cpu.Step = .{},
+    expected_step: cpu.Step = .{ .ok = .{} },
     request_nmi: bool = false,
 };
 
@@ -53,9 +53,7 @@ pub fn run_vector(vector: TestVector) !void {
     }
 
     const step = try state.step();
-    try std.testing.expectEqual(vector.expected_step.kind, step.kind);
-    try std.testing.expectEqual(vector.expected_step.vector, step.vector);
-    try std.testing.expectEqual(vector.expected_step.fault, step.fault);
+    try expect_step_equal(vector.expected_step, step);
     try assert_registers(vector.expected_state.registers, state.registers);
     try std.testing.expectEqual(vector.expected_state.flags, state.flags);
     try apply_expected_memory(expected_memory[0..], vector.expected_state);
@@ -68,6 +66,28 @@ pub fn run_vector(vector: TestVector) !void {
         expected_ports.bytes[0..],
         test_ports.bytes[0..],
     );
+}
+
+fn expect_step_equal(expected: cpu.Step, actual: cpu.Step) !void {
+    try std.testing.expectEqual(
+        std.meta.activeTag(expected),
+        std.meta.activeTag(actual),
+    );
+    switch (expected) {
+        .ok => {},
+        .halted => {},
+        .interrupt => |expected_interrupt| {
+            const actual_interrupt = actual.interrupt;
+            try std.testing.expectEqual(
+                expected_interrupt.interrupt_vector,
+                actual_interrupt.interrupt_vector,
+            );
+            try std.testing.expectEqual(
+                expected_interrupt.fault,
+                actual_interrupt.fault,
+            );
+        },
+    }
 }
 
 fn load_memory(memory: []u8, initial_state: TestState) !void {

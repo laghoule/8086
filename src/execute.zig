@@ -31,15 +31,19 @@ const execute_shift = support.execute_shift;
 const execute_group5 = support.execute_group5;
 
 fn success() Step {
-    return .{ .kind = .ok };
+    return .{ .ok = .{} };
 }
 
-fn success_with_work(work: u32) Step {
-    return .{ .kind = .ok, .work = work };
+fn success_with_string_iteration_count(string_iteration_count: u32) Step {
+    return .{ .ok = .{
+        .string_iteration_count = string_iteration_count,
+    } };
 }
 
-fn interrupted(vector: u8) Step {
-    return .{ .kind = .interrupt, .vector = vector };
+fn interrupted(interrupt_vector: u8) Step {
+    return .{ .interrupt = .{
+        .interrupt_vector = interrupt_vector,
+    } };
 }
 
 pub fn execute(cpu_state: *Cpu) CpuError!Step {
@@ -261,20 +265,20 @@ fn execute_a4_af(
     assert(cpu_state.memory.len == cpu.memory_bytes);
     switch (opcode) {
         0xA4 => {
-            const work = string.execute(cpu_state, prefix, bit_width_8, .movs);
-            return success_with_work(work);
+            const string_iteration_count = string.execute(cpu_state, prefix, bit_width_8, .movs);
+            return success_with_string_iteration_count(string_iteration_count);
         },
         0xA5 => {
-            const work = string.execute(cpu_state, prefix, bit_width_16, .movs);
-            return success_with_work(work);
+            const string_iteration_count = string.execute(cpu_state, prefix, bit_width_16, .movs);
+            return success_with_string_iteration_count(string_iteration_count);
         },
         0xA6 => {
-            const work = string.execute(cpu_state, prefix, bit_width_8, .cmps);
-            return success_with_work(work);
+            const string_iteration_count = string.execute(cpu_state, prefix, bit_width_8, .cmps);
+            return success_with_string_iteration_count(string_iteration_count);
         },
         0xA7 => {
-            const work = string.execute(cpu_state, prefix, bit_width_16, .cmps);
-            return success_with_work(work);
+            const string_iteration_count = string.execute(cpu_state, prefix, bit_width_16, .cmps);
+            return success_with_string_iteration_count(string_iteration_count);
         },
         0xA8 => {
             const immediate = cpu_state.fetch8();
@@ -295,28 +299,28 @@ fn execute_a4_af(
             return success();
         },
         0xAA => {
-            const work = string.execute(cpu_state, prefix, bit_width_8, .stos);
-            return success_with_work(work);
+            const string_iteration_count = string.execute(cpu_state, prefix, bit_width_8, .stos);
+            return success_with_string_iteration_count(string_iteration_count);
         },
         0xAB => {
-            const work = string.execute(cpu_state, prefix, bit_width_16, .stos);
-            return success_with_work(work);
+            const string_iteration_count = string.execute(cpu_state, prefix, bit_width_16, .stos);
+            return success_with_string_iteration_count(string_iteration_count);
         },
         0xAC => {
-            const work = string.execute(cpu_state, prefix, bit_width_8, .lods);
-            return success_with_work(work);
+            const string_iteration_count = string.execute(cpu_state, prefix, bit_width_8, .lods);
+            return success_with_string_iteration_count(string_iteration_count);
         },
         0xAD => {
-            const work = string.execute(cpu_state, prefix, bit_width_16, .lods);
-            return success_with_work(work);
+            const string_iteration_count = string.execute(cpu_state, prefix, bit_width_16, .lods);
+            return success_with_string_iteration_count(string_iteration_count);
         },
         0xAE => {
-            const work = string.execute(cpu_state, prefix, bit_width_8, .scas);
-            return success_with_work(work);
+            const string_iteration_count = string.execute(cpu_state, prefix, bit_width_8, .scas);
+            return success_with_string_iteration_count(string_iteration_count);
         },
         0xAF => {
-            const work = string.execute(cpu_state, prefix, bit_width_16, .scas);
-            return success_with_work(work);
+            const string_iteration_count = string.execute(cpu_state, prefix, bit_width_16, .scas);
+            return success_with_string_iteration_count(string_iteration_count);
         },
         else => return error.IllegalOpcode,
     }
@@ -413,17 +417,17 @@ fn execute_ca_cf(
             return success();
         },
         0xCC => {
-            interrupts.interrupt(cpu_state, 3);
-            return interrupted(3);
+            interrupts.interrupt(cpu_state, cpu.interrupt_vector_breakpoint);
+            return interrupted(cpu.interrupt_vector_breakpoint);
         },
         0xCD => {
-            const vector = cpu_state.fetch8();
-            interrupts.interrupt(cpu_state, vector);
-            return interrupted(vector);
+            const interrupt_vector = cpu_state.fetch8();
+            interrupts.interrupt(cpu_state, interrupt_vector);
+            return interrupted(interrupt_vector);
         },
         0xCE => {
             if (interrupts.interrupt_if_overflow(cpu_state)) {
-                return interrupted(4);
+                return interrupted(cpu.interrupt_vector_overflow);
             }
             return success();
         },
@@ -564,7 +568,7 @@ fn execute_f0_ff(
         0xF1 => return error.IllegalOpcode,
         0xF4 => {
             control.halt(cpu_state);
-            return .{ .kind = .halted };
+            return .{ .halted = .{} };
         },
         0xF5 => {
             control.complement_carry(cpu_state);
@@ -674,10 +678,10 @@ test "known answer sums one through ten and stores bytes" {
     var step_count: u32 = 0;
     while (step_count < 100) : (step_count += 1) {
         const step = try state.step();
-        if (step.kind == .halted) {
+        if (std.meta.activeTag(step) == .halted) {
             break;
         }
-        try std.testing.expectEqual(cpu.StepKind.ok, step.kind);
+        try std.testing.expectEqual(cpu.StepKind.ok, std.meta.activeTag(step));
     }
     try std.testing.expect(step_count < 100);
     try std.testing.expectEqual(@as(u16, 0x0037), state.registers.ax);

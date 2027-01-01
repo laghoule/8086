@@ -99,20 +99,24 @@ the test harness initialize it explicitly before running a program.
 
 ## A step result
 
-`Cpu.step()` returns a small `Step` value:
+`Cpu.step()` returns a small `Step` value. `Step` is a tagged union: the tag
+is the outcome, and each variant carries only the data that makes sense for
+that outcome.
 
-| Field | Meaning |
-| --- | --- |
-| `kind` | `.ok`, `.halted`, or `.interrupt` |
-| `vector` | Interrupt vector when `kind == .interrupt` |
-| `fault` | True for a fault such as divide error |
-| `work` | Additional string iterations performed by this step |
+| Variant | Payload | Meaning |
+| --- | --- | --- |
+| `.ok` | `string_iteration_count` | Instruction completed |
+| `.halted` | `string_iteration_count` | `HLT` reached |
+| `.interrupt` | `interrupt_vector`, `fault`, `string_iteration_count` | Interrupt, fault, or trap raised |
 
 Most instructions return `.ok`. `HLT` returns `.halted`; an interrupt returns
-`.interrupt` with its vector. The `fault` field lets z8086 distinguish
-a divide-error fault from a software `INT 0`. The `work` field lets the
-z8086 account for a `REP` instruction that performs many string iterations
-inside one step.
+`.interrupt` with its `interrupt_vector`. The `.interrupt` payload's `fault`
+field lets z8086 distinguish a divide-error fault from a software `INT 0`.
+Every variant's `string_iteration_count` lets z8086 account for a `REP`
+instruction that performs many string iterations inside one step.
+
+The union makes invalid combinations impossible: for example,
+`interrupt_vector` or `fault` cannot be attached to an `.ok` result.
 
 The result is deliberately small: the caller can inspect control flow and
 safety accounting without reading CPU internals.
@@ -133,20 +137,37 @@ const outcome = self.decode_and_execute() catch |err| {
     return err;
 };
 
-if (outcome.kind == .interrupt) {
-    return .{
-        .kind = .interrupt,
-        .vector = outcome.vector,
-        .fault = outcome.fault,
-        .work = outcome.work,
-    };
+switch (outcome) {
+    .interrupt => {
+        self.assert_invariants();
+        return outcome;
+    },
+    .halted => |halted| {
+        if (trap_before) {
+            self.halted = false;
+            self.trigger_interrupt(interrupt_vector_single_step);
+            self.assert_invariants();
+            return .{ .interrupt = .{
+                .interrupt_vector = interrupt_vector_single_step,
+                .string_iteration_count = halted.string_iteration_count,
+            } };
+        }
+        self.assert_invariants();
+        return outcome;
+    },
+    .ok => |ok| {
+        if (trap_before) {
+            self.trigger_interrupt(interrupt_vector_single_step);
+            self.assert_invariants();
+            return .{ .interrupt = .{
+                .interrupt_vector = interrupt_vector_single_step,
+                .string_iteration_count = ok.string_iteration_count,
+            } };
+        }
+        self.assert_invariants();
+        return outcome;
+    },
 }
-
-if (trap_before) {
-    self.trigger_interrupt(1);
-    return .{ .kind = .interrupt, .vector = 1, .work = outcome.work };
-}
-return .{ .kind = .ok, .work = outcome.work };
 ```
 
 Notice that `trap_before` is sampled before `decode_and_execute`; the
@@ -229,7 +250,7 @@ step, and compares:
 - the complete FLAGS value;
 - the complete 1 MiB memory image;
 - the complete 64 KiB port bus;
-- `Step.kind`, `Step.vector`, and `Step.fault`.
+- the `Step` tag, plus `interrupt_vector` and `fault` for `.interrupt`.
 
 The harness compares the full buffers so that an unexpected stray write is
 visible even when the expected memory slice is small.
@@ -261,8 +282,9 @@ to modify the code for this exercise.
 1. Which `Cpu` field is not owned by `Cpu`?
 2. What is the value of `FLAGS` immediately after reset?
 3. Why does `reset` not clear memory?
-4. What is the difference between `Step.fault` and `Step.kind`?
-5. What does `Step.work` count?
+4. What is the difference between the `.interrupt` payload's `fault` field
+   and the `Step` tag?
+5. What does `string_iteration_count` count?
 
 ## Answers
 
@@ -271,7 +293,8 @@ to modify the code for this exercise.
 2. `F002h`, the 8086 fixed-bit image.
 3. Memory belongs to the caller, so clearing it is the caller's
    responsibility.
-4. `kind` says what happened (normal, halt, or interrupt); `fault` marks an
-   interrupt caused by an exception such as divide error.
+4. The tag says what happened (`.ok`, `.halted`, or `.interrupt`);
+   `.interrupt.fault` marks an interrupt caused by an exception such as
+   divide error.
 5. Additional string iterations performed by the step, primarily by
    `REP`-prefixed string instructions; it is zero otherwise.

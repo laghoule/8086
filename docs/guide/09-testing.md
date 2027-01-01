@@ -42,14 +42,14 @@ loads the initial resources, executes one step, and compares:
 - the complete FLAGS value;
 - the complete 1 MiB memory image;
 - the complete 64 KiB port bus;
-- `Step.kind`, `Step.vector`, and `Step.fault`.
+- the `Step` tag and, for `.interrupt`, `interrupt_vector` and `fault`.
 
 Comparing the full buffers is deliberate. If an instruction writes to the
 wrong address or to an unexpected port, the vector fails even if the chosen
 expected slice looks correct.
 
-The harness does not compare `Step.work` in every vector; `string.zig` has a
-dedicated test for the `REP` work count.
+The harness does not compare `string_iteration_count` in every vector;
+`string.zig` has a dedicated test for the `REP` string iteration count.
 
 ## Coverage layers
 
@@ -91,7 +91,7 @@ Tests live beside the code they exercise:
 | `src/control.zig` | jumps, calls, loops, flags |
 | `src/interrupt.zig` | INT/IRET, TF, divide error, NMI |
 | `src/data.zig` | MOV, stack, segment, XCHG, LEA, CBW/CWD |
-| `src/string.zig` | string operations, REP, DF, work |
+| `src/string.zig` | string operations, REP, DF, string iterations |
 | `src/main.zig` | output encoding and demo program |
 
 `src/test_coverage.zig` contains constructors and compact case runners for
@@ -160,9 +160,7 @@ is short enough to show the verification order:
 
 ```zig
 const step = try state.step();
-try std.testing.expectEqual(vector.expected_step.kind, step.kind);
-try std.testing.expectEqual(vector.expected_step.vector, step.vector);
-try std.testing.expectEqual(vector.expected_step.fault, step.fault);
+try expect_step_equal(vector.expected_step, step);
 try assert_registers(vector.expected_state.registers, state.registers);
 try std.testing.expectEqual(vector.expected_state.flags, state.flags);
 try std.testing.expectEqualSlices(u8, expected_memory[0..], test_memory[0..]);
@@ -231,8 +229,8 @@ hand calculation differs.
 
 ## Answers
 
-1. The complete FLAGS value, full memory, full ports, and the selected
-   `Step` fields.
+1. The complete FLAGS value, full memory, full ports, and the `Step` tag plus
+   its interrupt fields.
 2. It makes stray writes visible even when the expected memory slice is
    small.
 3. The sweep only proves that decode does not error; a behavioral vector

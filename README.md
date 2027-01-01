@@ -62,8 +62,8 @@ iret
 
 z8086 reads port `00E9h` after each step; using it as a teletype output
 port is therefore enough to print a character. Non-printable output bytes are
-escaped as `\xNN`, and z8086 enforces limits on `REP` work and total
-output bytes.
+escaped as `\xNN`, and z8086 enforces limits on `REP` string iterations and
+total output bytes.
 
 ## Create a `program.bin`
 

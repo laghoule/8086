@@ -104,7 +104,7 @@ IP     bytes          decode / effect
 0009   89 06 00 20    MOV [2000h], AX     -> word 0037h
 000D   A2 02 20       MOV [2002h], AL     -> byte 37h
 0010   88 26 03 20    MOV [2003h], AH     -> byte 00h
-0014   F4             HLT                 -> Step.halted
+0014   F4             HLT                 -> Step `.halted`
 ```
 
 The final `IP` after fetching `HLT` is `0015h`.
@@ -141,7 +141,7 @@ IP     = 0015h
 memory[2000h] = 37h 00h
 memory[2002h] = 37h
 memory[2003h] = 00h
-Step.kind = halted
+Step tag = halted
 ```
 
 You can also assemble the same bytes into a file and run them through the
@@ -177,7 +177,8 @@ const program = [_]u8{
 };
 ```
 
-The test copies those bytes to `1000:0000`, runs until `Step.halted`, and
+The test copies those bytes to `1000:0000`, runs until the `Step` tag is
+`.halted`, and
 asserts the final `AX`, `CX`, and `IP`. The stores above are the memory
 result to inspect in a debugger or in an additional vector.
 

@@ -553,7 +553,7 @@ test "flags, wait, halt and lock (part 2)" {
         .initial_state = .{ .registers = .{ .ip = 0x0100 } },
         .opcode_bytes = &.{0xF4},
         .expected_state = .{ .registers = .{ .ip = 0x0101 } },
-        .expected_step = .{ .kind = .halted },
+        .expected_step = .{ .halted = .{} },
     });
     try run_vector(.{
         .initial_state = .{ .registers = .{ .ip = 0x0100 } },

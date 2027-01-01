@@ -55,9 +55,9 @@ modeled:
 ```text
 Cpu.step()
   |
-  +--> NMI pending ? ------> push FLAGS/CS/IP, vector 2
+  +--> NMI pending ? ------> push FLAGS/CS/IP, interrupt vector 2
   |
-  +--> halted ? -----------> Step{ .halted }
+  +--> halted ? -----------> Step{ .halted = .{} }
   |
   +--> prefix.fetch_prefixes()
   |      segments 26/2E/36/3E, LOCK F0/F1, REP F2/F3
@@ -73,7 +73,7 @@ Cpu.step()
   +--> result: normal, halted, or interrupt
   |
   +--> Was TF set before the instruction ?
-         yes: push FLAGS/CS/IP, vector 1
+         yes: push FLAGS/CS/IP, interrupt vector 1
 ```
 
 The top-level switch is in `src/execute.zig`. Its ranges are split into
@@ -122,10 +122,12 @@ after `POPF` or `IRET`.
 1. decrement SP and write FLAGS;
 2. clear IF and TF;
 3. write CS and then IP;
-4. read IP and CS from the vector table at address `vector * 4`.
+4. read IP and CS from the interrupt vector table at address
+   `interrupt_vector * 4`.
 
 Divide error and `AAM 0` rewrite IP to the start of the faulting instruction
-before the interrupt, as the 8086 does. The single-step trap (vector 1) is
+before the interrupt, as the 8086 does. The single-step trap (interrupt
+vector 1) is
 evaluated after the instruction from TF as it was before that instruction.
 The NMI is injected by `Cpu.request_nmi()` and wakes `HLT`.
 
@@ -154,7 +156,7 @@ The NMI is injected by `Cpu.request_nmi()` and wakes `HLT`.
 ## Monitor loop
 
 The z8086 program loads a program at `1000:0000`, installs an INT 10h handler at
-`0000:0400`, and registers it in vector `00040h`. The handler accepts
+`0000:0400`, and registers it in interrupt vector `00040h`. The handler accepts
 `AH=0Eh` and writes `AL` to port `00E9h`. After each step, z8086 reads
 that port and copies the byte to its standard output. A program with no
 argument is provided to demonstrate the complete path.
