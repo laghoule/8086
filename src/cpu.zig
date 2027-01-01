@@ -265,6 +265,12 @@ pub const Cpu = struct {
     pub fn trigger_interrupt(self: *Cpu, vector: u8) void {
         // 8086: an interrupt pushes FLAGS, CS and IP, clears IF and TF, then
         // loads the 16-bit IP and CS fields from vector*4 in the IVT.
+        //
+        // Stack after the pushes (top is the lowest address):
+        //
+        //   SP ──► IP
+        //          CS
+        //          FLAGS
         const vector_offset: u16 = @as(u16, vector) * 4;
         self.push16(self.flags_get());
         self.flag_set(flag_interrupt, false);
@@ -353,6 +359,16 @@ pub const Cpu = struct {
     }
 
     /// Execute exactly one instruction, or service a pending NMI.
+    // Step pipeline:
+    //
+    //   NMI pending? ──────► vector 2
+    //   halted? ───────────► .halted
+    //   save IP, sample TF
+    //        │
+    //        └─► decode + execute
+    //                 ├─ interrupt/fault ──► return without another trap
+    //                 └─ TF set? ──────────► vector 1, else .ok
+    //
     // Ref: Intel 8086 Family User's Manual (1979), "Single-Step (Trap)
     // Interrupt", p. 2-28, and "Processor Halt", p. 2-29.
     pub fn step(self: *Cpu) CpuError!Step {

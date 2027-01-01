@@ -23,6 +23,16 @@ pub fn fetch_prefixes(cpu_state: *Cpu) CpuError!DecodedOpcode {
     var prefix = Prefix{};
     var prefix_count: u8 = 0;
 
+    // Prefix loop:
+    //
+    //   read byte
+    //     ├─ segment override -> remember -> continue
+    //     ├─ F0/F1 -> no-op -> continue
+    //     ├─ F2/F3 -> replace repeat mode -> continue
+    //     └─ anything else -> opcode, stop
+    //
+    // The loop is bounded to prefix_count_max; the next byte after the bound
+    // is an error rather than an opcode.
     while (prefix_count <= cpu.prefix_count_max) {
         const byte = cpu_state.fetch8();
         switch (byte) {

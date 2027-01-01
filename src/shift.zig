@@ -62,6 +62,13 @@ pub fn shift_rotate(
         return value & mask_for_width(bit_width);
     }
 
+    // One iteration moves one bit through the operand:
+    //
+    //   ROL/RCL: old MSB/LSB and CF rotate into the opposite end
+    //   ROR/RCR: the reverse rotation
+    //   SHL:     MSB -> CF, 0 enters at the LSB
+    //   SHR:     0 enters at the MSB, LSB -> CF
+    //   SAR:     sign enters at the MSB, LSB -> CF
     var result = value & mask_for_width(bit_width);
     var carry = cpu_state.flag_get(flag_carry);
     var overflow = cpu_state.flag_get(flag_overflow);

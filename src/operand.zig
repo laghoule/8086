@@ -36,6 +36,13 @@ pub const ModRM = struct {
 // (1985), Table 1-20, p. 1-43.
 pub fn decode_modrm(cpu_state: *Cpu, prefix: Prefix) ModRM {
     assert(cpu_state.memory.len == cpu.memory_bytes);
+    // ModR/M layout:
+    //
+    //   [ mod:2 | reg:3 | rm:3 ]
+    //      │       │       │
+    //      │       │       └─ register or addressing mode
+    //      │       └───────── register or group operation
+    //      └───────────────── 11: register; 00/01/10: memory + displacement
     const modrm_byte = cpu_state.fetch8();
     const mod: u2 = @truncate(modrm_byte >> 6);
     const reg: u3 = @truncate((modrm_byte >> 3) & 7);

@@ -35,6 +35,15 @@ pub fn execute(
         return 0;
     }
 
+    // Repetition loop:
+    //
+    //   CX == 0 ──────────────────────────────► done
+    //       │
+    //       └─► perform one item -> CX -= 1
+    //                 ├─ CMPS/SCAS: check ZF and prefix
+    //                 └─ other op: repeat until CX == 0
+    //
+    // iterations is both the loop bound and the work reported in Step.work.
     var iterations: u32 = 0;
     while (cpu_state.registers.cx != 0 and iterations < 0x10000) : (iterations += 1) {
         perform(cpu_state, prefix, bit_width, operation);
