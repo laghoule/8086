@@ -147,8 +147,9 @@ link /TINY program.obj, program.com, NUL, NUL, NUL
 ./zig-out/bin/z8086 program.com
 ```
 
-On Linux, the MASM-compatible UASM assembler can compile the same source
-directly to a flat binary:
+On Linux, the MASM-compatible
+[UASM](https://github.com/Terraspace/UASM) assembler can compile the same
+source directly to a flat binary:
 
 ```sh
 uasm -bin -Fo=program.bin program.asm
