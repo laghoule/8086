@@ -103,7 +103,14 @@ pub const Registers = struct {
 
 // Ref: Intel 8086 Family User's Manual (1979), "Flags", p. 2-7;
 // iAPX 86/88 Programmer's Reference (1983), section 3.3, p. 3-3.
-// 8086: FLAGS bit positions. Bits 3 and 5 are not implemented on the 8086.
+// 8086: FLAGS bit positions, bit 15 on the left.
+//
+//   15 14 13 12 11 10  9  8  7  6  5  4  3  2  1  0
+//  ┌──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┬──┐
+//  │ 1│ 1│ 1│ 1│OF│DF│IF│TF│SF│ZF│ 0│AF│ 0│PF│ 1│CF│
+//  └──┴──┴──┴──┴──┴──┴──┴──┴──┴──┴──┴──┴──┴──┴──┴──┘
+//
+// Bits 1 and 12-15 read as 1; bits 3 and 5 are not implemented and read as 0.
 pub const flag_carry: u16 = 1 << 0;
 pub const flag_parity: u16 = 1 << 2;
 pub const flag_auxiliary: u16 = 1 << 4;
@@ -125,10 +132,10 @@ pub const flags_writable: u16 = flag_carry |
     flag_direction |
     flag_overflow;
 
-/// 8086: bit 1 is always one and bits 12-15 read as one.
+/// Bit 1 is always one and bits 12-15 read as one.
 pub const flags_fixed: u16 = 0xF002;
 
-/// 8086: reset leaves IF, TF and the arithmetic flags clear.
+/// Reset leaves IF, TF and the arithmetic flags clear.
 pub const flags_reset: u16 = flags_fixed;
 
 // Ref: Intel 8086 Family User's Manual (1979), "Input/Output Space",
