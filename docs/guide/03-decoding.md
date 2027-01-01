@@ -73,6 +73,12 @@ perform the state change.
 
 ## The prefix loop
 
+> **Reference:**
+> [1979 manual](../references/Intel_8086_Family_Users_Manual_1979.pdf),
+> "Instruction Set Reference Information", p. 2-48;
+> "Bus Lock", p. 2-17; "Escape", p. 2-19;
+> [1985 hardware](../references/Intel_8086_8088_Hardware_Reference_1985.pdf), Table 1-22, p. 1-46.
+
 `fetch_prefixes` reads bytes until it sees a non-prefix byte:
 
 ```text
@@ -100,6 +106,10 @@ a sixteenth prefix is `error.PrefixTooLong`. The last segment override wins,
 and the last `F2`/`F3` prefix wins.
 
 ## The dispatch tree
+
+> **Reference:**
+> [1979 manual](../references/Intel_8086_Family_Users_Manual_1979.pdf),
+> "Instruction Set Reference Information", pp. 2-48-2-68.
 
 After prefixes are consumed, `execute_opcode` dispatches on the opcode byte.
 The ranges are deliberately split into small functions:
@@ -173,6 +183,10 @@ three-bit register index, fetches the immediate, and writes the register.
 There is no ModR/M byte and no displacement.
 
 ## MOV with ModR/M
+
+> **Reference:**
+> [1979 manual](../references/Intel_8086_Family_Users_Manual_1979.pdf),
+> "General Purpose Data Transfers", p. 2-31.
 
 The `88..8B` opcodes add a ModR/M byte:
 
@@ -331,6 +345,7 @@ memory destination, and the segment when memory is involved.
 
 Use the ModR/M layout and the register tables above. Then check your answers
 against the decoder or a test vector.
+
 
 ## Checkpoint
 

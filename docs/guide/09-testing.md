@@ -100,6 +100,12 @@ logic.
 
 ## Writing a new vector
 
+> **Reference:**
+> [1979 manual](../references/Intel_8086_Family_Users_Manual_1979.pdf),
+> "Instruction Set Reference Information", pp. 2-48-2-68;
+> [1985 hardware](../references/Intel_8086_8088_Hardware_Reference_1985.pdf), Table 1-22, p. 1-46;
+> [reference manuals index](../references/README.md).
+
 Suppose you want to test a new edge case of `ADD AL, imm8`:
 
 1. Choose the opcode bytes, for example `04 01`.
@@ -213,6 +219,7 @@ Choose one of:
 
 Run `zig build test --summary all` and inspect the first failing field if your
 hand calculation differs.
+
 
 ## Checkpoint
 

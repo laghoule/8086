@@ -8,6 +8,10 @@ error fault.
 
 ## The interrupt vector table
 
+> **Reference:**
+> [1979 manual](../references/Intel_8086_Family_Users_Manual_1979.pdf),
+> "Interrupt Pointer Table", p. 2-25.
+
 The 8086 vector table occupies physical addresses `00000h..003FFh`. Each
 vector is four bytes:
 
@@ -23,6 +27,11 @@ The pointer is little-endian: the first word is the new `IP`, the second is
 the new `CS`.
 
 ## The interrupt sequence
+
+> **Reference:**
+> [1979 manual](../references/Intel_8086_Family_Users_Manual_1979.pdf),
+> "Interrupt Procedures", p. 2-26;
+> "Flag Transfers", p. 2-32; Table 2-21, p. 2-63.
 
 `Cpu.trigger_interrupt` performs:
 
@@ -68,6 +77,11 @@ IRET:
 
 ## Software interrupts and faults
 
+> **Reference:**
+> [1979 manual](../references/Intel_8086_Family_Users_Manual_1979.pdf),
+> "Interrupt Instructions", p. 2-46;
+> Table 2-21, p. 2-55 for divide-error conditions.
+
 | Instruction | Vector | Pushed IP |
 | --- | ---: | --- |
 | `INT n` (`CD nn`) | n | address of the next instruction |
@@ -101,6 +115,10 @@ The monitor uses `fault` to report a divide error and stop.
 the address of the following instruction.
 
 ## TF and single-step
+
+> **Reference:**
+> [1979 manual](../references/Intel_8086_Family_Users_Manual_1979.pdf),
+> "Single-Step (Trap) Interrupt", p. 2-28.
 
 TF is sampled **before** the instruction:
 
@@ -217,6 +235,7 @@ Trace each case:
    `Step.fault`?
 4. `NOP` with `TF=1` at `0000:0100`. Which vector runs after `NOP`?
 5. `POPF` that clears TF while TF was set. Does a trap occur after `POPF`?
+
 
 ## Checkpoint
 

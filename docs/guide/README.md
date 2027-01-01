@@ -78,6 +78,29 @@ lines. A `// ...` comment marks omitted code; the linked module is the source
 of truth. Links point at the module and the function or test name rather than
 at fixed line numbers, which keeps the guide stable as the code evolves.
 
+## Reference documents
+
+Chapters place **Reference** notes beside the topics that are easier to study
+in the original manuals. The links point to the local PDFs in
+[`docs/references/`](../references/README.md):
+
+- [Intel 8086 Family User's Manual (1979)][family] — architecture,
+  programmer's model, instruction descriptions, and tables.
+- [iAPX 86/88 Programmer's Reference (1983)][programmer] — a second
+  presentation of the programmer's model and addressing modes.
+- [iAPX 86/88 Hardware Reference (1985)][hardware] — bus, hardware, and
+  encoding tables.
+- [ASM86 Language Reference Manual (1985)][asm86] — historical assembly
+  syntax and directives.
+
+Page labels such as `p. 2-7` are the printed page labels used by the manuals
+and by the source `Ref:` comments, not PDF page indices.
+
+[family]: ../references/Intel_8086_Family_Users_Manual_1979.pdf
+[programmer]: ../references/Intel_8086_8088_Programmers_Reference_1983.pdf
+[hardware]: ../references/Intel_8086_8088_Hardware_Reference_1985.pdf
+[asm86]: ../references/Intel_ASM86_Language_Reference_Manual_1985.pdf
+
 ## First session
 
 Before reading chapter 00, make sure the project builds and its tests pass:

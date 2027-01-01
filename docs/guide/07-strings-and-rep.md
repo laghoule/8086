@@ -8,6 +8,11 @@ between `REP`, `REPE`, and `REPNE`.
 
 ## The five string operations
 
+> **Reference:**
+> [1979 manual](../references/Intel_8086_Family_Users_Manual_1979.pdf),
+> "String Instructions", pp. 2-40-2-42;
+> "String Addressing", p. 2-72; Table 2-21, p. 2-64.
+
 String instructions use `SI` and `DI` implicitly. The source defaults to DS
 and may be overridden by a segment prefix; the destination is always ES.
 
@@ -222,6 +227,7 @@ Trace these cases by hand:
 3. `REP STOSB` with `AL=2A`, `CX=4`, `ES:DI=2000:0000`.
 4. `SCASB` with `AL=00` and destination byte `01`.
 5. What is `Step.work` for `REP MOVSW` with `CX=2`?
+
 
 ## Checkpoint
 

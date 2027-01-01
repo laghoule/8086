@@ -8,6 +8,11 @@ behavior.
 
 ## Relative transfers
 
+> **Reference:**
+> [1979 manual](../references/Intel_8086_Family_Users_Manual_1979.pdf),
+> "Unconditional Transfers", p. 2-43;
+> "Conditional Transfers", p. 2-45.
+
 A relative jump adds a displacement to the `IP` that already points after
 the instruction:
 
@@ -74,6 +79,10 @@ second.
 
 ## Stack layout
 
+> **Reference:**
+> [1979 manual](../references/Intel_8086_Family_Users_Manual_1979.pdf),
+> "Stack Implementation", p. 2-14.
+
 The stack grows downward. `push16` decrements `SP` before writing; `pop16`
 reads before incrementing:
 
@@ -102,6 +111,12 @@ A 16-bit push/pop moves `SP` by two bytes. The offset arithmetic wraps in
 Later x86 processors behave differently; this emulator follows the 8086.
 
 ## Loops and flag instructions
+
+> **Reference:**
+> [1979 manual](../references/Intel_8086_Family_Users_Manual_1979.pdf),
+> "Iteration Control", p. 2-45;
+> "Flag Operations", p. 2-47; "Processor Halt", p. 2-29;
+> "WAIT and TEST", p. 2-18.
 
 | Instruction | Behavior |
 | --- | --- |
@@ -197,6 +212,7 @@ For each program fragment, compute the final `IP`, `SP`, and memory words:
    `SP=1000h`.
 4. Starting with `SP=0000h`, `PUSH AX` with `AX=1234h`.
 5. `CX=0`, `JCXZ +12`.
+
 
 ## Checkpoint
 

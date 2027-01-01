@@ -8,6 +8,11 @@ shifts, and division have special rules.
 
 ## The ALU pipeline
 
+> **Reference:**
+> [1979 manual](../references/Intel_8086_Family_Users_Manual_1979.pdf),
+> "Arithmetic Instructions and Flags", p. 2-34;
+> "Addition", p. 2-35; "Subtraction", p. 2-36.
+
 Arithmetic instructions follow one shape:
 
 ```text
@@ -61,6 +66,10 @@ The `operation == 7` write suppression is visible in `rm_register` and
 `operation != 7`.
 
 ## The eight arithmetic/logic operations
+
+> **Reference:**
+> [1979 manual](../references/Intel_8086_Family_Users_Manual_1979.pdf), "Logical", p. 2-38;
+> "Bit Manipulation Instructions", p. 2-38.
 
 The opcode's `reg` field (or bits 3–5 of the primary opcode) selects:
 
@@ -135,6 +144,11 @@ right sign. Subtract overflow uses the same idea with the original operands.
 
 ## Multiplication and division
 
+> **Reference:**
+> [1979 manual](../references/Intel_8086_Family_Users_Manual_1979.pdf),
+> "Multiplication", p. 2-36; "Division", p. 2-37;
+> Table 2-21, p. 2-55.
+
 ```text
 MUL r/m8       AL * operand     -> AX
 MUL r/m16      AX * operand     -> DX:AX
@@ -157,6 +171,9 @@ the faulting instruction.
 
 ## BCD adjustments
 
+> **Reference:**
+> [1979 manual](../references/Intel_8086_Family_Users_Manual_1979.pdf), Table 2-21, pp. 2-51, 2-54.
+
 The BCD instructions live in `src/bcd.zig`:
 
 | Instruction | Role |
@@ -173,6 +190,11 @@ deterministic choices in `DECISIONS.md`. In particular, `DAA` and `DAS`
 preserve OF, and `AAM 0` faults with divide error vector 0.
 
 ## Shifts and rotates
+
+> **Reference:**
+> [1979 manual](../references/Intel_8086_Family_Users_Manual_1979.pdf),
+> "Shifts", p. 2-39; "Rotates", p. 2-39;
+> Table 2-21, pp. 2-65-2-66.
 
 Group 2 encodes the operation in ModR/M `reg`:
 
@@ -235,6 +257,7 @@ For each case, predict the result and the complete flag changes:
 4. `AX=8000h`, `SAR AX, 1`.
 5. `AX=0001h`, `DIV 0` (describe the fault, not a quotient).
 6. `AX=1234h`, `MOV CL, 0`, `SHL AX, CL`.
+
 
 ## Checkpoint
 

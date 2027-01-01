@@ -8,6 +8,12 @@ and halting.
 
 ## The program
 
+> **Reference:**
+> [1979 manual](../references/Intel_8086_Family_Users_Manual_1979.pdf),
+> "General Purpose Data Transfers", p. 2-31;
+> "Addition", p. 2-35; "Logical", p. 2-38;
+> "Iteration Control", p. 2-45; "Processor Halt", p. 2-29.
+
 The known-answer program in `src/execute.zig` sums 1 through 10 and stores
 the result at `2000h`:
 
@@ -27,6 +33,10 @@ The bytes are placed at `1000:0000`. The monitor initializes `SS:SP` to
 `0000:FFFE`; the test uses `SS:SP = 0000:1000`.
 
 ## Memory map
+
+> **Reference:**
+> [1983 reference](../references/Intel_8086_8088_Programmers_Reference_1983.pdf),
+> section 3.6, p. 3-15 for memory operands.
 
 ```text
 1000:0000 ──► B9 0A 00 31 C0 01 C8 E2 FC 89 06 00 20 A2 02 20 ...
@@ -170,6 +180,7 @@ const program = [_]u8{
 The test copies those bytes to `1000:0000`, runs until `Step.halted`, and
 asserts the final `AX`, `CX`, and `IP`. The stores above are the memory
 result to inspect in a debugger or in an additional vector.
+
 
 ## Checkpoint
 

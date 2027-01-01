@@ -27,6 +27,12 @@ the monitor is a separate caller that allocates memory and performs host I/O.
 
 ## What the monitor sets up
 
+> **Reference:**
+> [1979 manual](../references/Intel_8086_Family_Users_Manual_1979.pdf),
+> "Input/Output Space", p. 2-16;
+> [1983 reference](../references/Intel_8086_8088_Programmers_Reference_1983.pdf),
+> section 3.5, p. 3-14.
+
 The monitor performs four setup steps before executing the program:
 
 1. It allocates a 1 MiB buffer with `allocator.alloc(u8, cpu.memory_bytes)`
@@ -46,6 +52,11 @@ The monitor escapes non-printable bytes as `\xNN` and enforces limits on
 8086 architecture.
 
 ## The INT 10h handler
+
+> **Reference:**
+> [1979 manual](../references/Intel_8086_Family_Users_Manual_1979.pdf),
+> "Interrupt Pointer Table", p. 2-25;
+> "Interrupt Procedures", p. 2-26.
 
 The handler is eight hand-assembled bytes in `src/main.zig`:
 
@@ -73,6 +84,9 @@ int 10h
 After the last character it appends `HLT` (`F4h`).
 
 ## Trace one character
+
+> **Reference:**
+> [1979 manual](../references/Intel_8086_Family_Users_Manual_1979.pdf), "Processor Halt", p. 2-29.
 
 The first character is `H` (`48h`). Its demo bytes are:
 
@@ -203,6 +217,7 @@ Open these files with the chapter in mind:
   of `Cpu.step`.
 - [`README.md`](../../README.md): build, monitor, and output-port overview.
 - [`DECISIONS.md`](../../DECISIONS.md): monitor and interrupt choices.
+
 
 ## Checkpoint
 

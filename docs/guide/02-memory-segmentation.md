@@ -8,6 +8,12 @@ the default address for common operands.
 
 ## The physical-address formula
 
+> **Reference:**
+> [1979 manual](../references/Intel_8086_Family_Users_Manual_1979.pdf), "Segmentation", p. 2-10;
+> "Physical Address Generation", p. 2-11;
+> [1983 reference](../references/Intel_8086_8088_Programmers_Reference_1983.pdf),
+> section 3.4, p. 3-6.
+
 The 8086 forms a physical address by shifting the segment left by four bits
 and adding the 16-bit offset:
 
@@ -105,6 +111,14 @@ beginning.
 
 ## Segment roles
 
+> **Reference:**
+> [1979 manual](../references/Intel_8086_Family_Users_Manual_1979.pdf),
+> "Memory Addressing Modes", pp. 2-68-2-71;
+> "Stack Implementation", p. 2-14;
+> [1983 reference](../references/Intel_8086_8088_Programmers_Reference_1983.pdf),
+> section 3.6, p. 3-15;
+> [1985 hardware](../references/Intel_8086_8088_Hardware_Reference_1985.pdf), Table 1-20, p. 1-43.
+
 The four segment registers are used for different kinds of accesses:
 
 | Segment | Typical use |
@@ -130,6 +144,12 @@ the effective address and default segment before the data helpers read or
 write memory.
 
 ## Memory and I/O are separate spaces
+
+> **Reference:**
+> [1979 manual](../references/Intel_8086_Family_Users_Manual_1979.pdf),
+> "Input/Output Space", p. 2-16;
+> [1983 reference](../references/Intel_8086_8088_Programmers_Reference_1983.pdf),
+> section 3.5, p. 3-14.
 
 The 64 KiB port bus is not memory-mapped. `IN` and `OUT` access it through
 `PortBus`, while `MOV` and other memory operands access the 1 MiB memory
@@ -171,6 +191,7 @@ Calculate the physical addresses and segment choices for each item:
 4. Memory operand `[BP+SI]`: which segment is the default?
 5. Memory operand `[1234h]` with `mod=00, rm=110`: which segment is the
    default?
+
 
 ## Checkpoint
 

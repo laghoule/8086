@@ -22,6 +22,14 @@ original 8086 has **no SIB byte**: every memory operand is one of the 24
 
 ## The eight `rm` modes
 
+> **Reference:**
+> [1979 manual](../references/Intel_8086_Family_Users_Manual_1979.pdf),
+> "Addressing Modes", pp. 2-68-2-71;
+> Table 2-20, p. 2-51;
+> [1983 reference](../references/Intel_8086_8088_Programmers_Reference_1983.pdf),
+> section 3.6, p. 3-15;
+> [1985 hardware](../references/Intel_8086_8088_Hardware_Reference_1985.pdf), Table 1-20, p. 1-43.
+
 | `rm` | memory form | default segment |
 | ---: | --- | --- |
 | 0 | `[BX+SI]` | DS |
@@ -236,6 +244,7 @@ Decode each victim byte sequence:
 
 State the `mod`, `reg`, `rm`, displacement, default segment, and final
 operand form.
+
 
 ## Checkpoint
 

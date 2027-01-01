@@ -39,6 +39,11 @@ a `Cpu` does not copy either buffer.
 
 ## Registers
 
+> **Reference:**
+> [1979 manual](../references/Intel_8086_Family_Users_Manual_1979.pdf), "General Registers", p. 2-6;
+> [1983 reference](../references/Intel_8086_8088_Programmers_Reference_1983.pdf),
+> section 3.3, p. 3-3.
+
 `Registers` is a set of thirteen `u16` fields:
 
 ```text
@@ -52,6 +57,11 @@ or `DH` select one half of a 16-bit register; the classification is done by
 operand helpers rather than by separate storage fields.
 
 ## Flags
+
+> **Reference:**
+> [1979 manual](../references/Intel_8086_Family_Users_Manual_1979.pdf), "Flags", p. 2-7;
+> [1983 reference](../references/Intel_8086_8088_Programmers_Reference_1983.pdf),
+> section 3.3, p. 3-3.
 
 The FLAGS register is stored as a `u16`. The implemented flag bits are:
 
@@ -143,6 +153,11 @@ Notice that `trap_before` is sampled before `decode_and_execute`; the
 instruction cannot change whether the trap is already pending.
 
 ## The step pipeline
+
+> **Reference:**
+> [1979 manual](../references/Intel_8086_Family_Users_Manual_1979.pdf),
+> "Single-Step (Trap) Interrupt", p. 2-28;
+> "Processor Halt", p. 2-29.
 
 ```text
                  ┌───────────────┐
@@ -239,6 +254,7 @@ Open any small test vector in `src/data.zig` or `src/ops.zig`. Write down:
 
 Then run the suite and compare your trace with the vector. You do not need
 to modify the code for this exercise.
+
 
 ## Checkpoint
 
