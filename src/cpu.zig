@@ -68,18 +68,36 @@ pub const Step = union(StepKind) {
 // Ref: Intel 8086 Family User's Manual (1979), "General Registers", p. 2-6;
 // iAPX 86/88 Programmer's Reference (1983), section 3.3, p. 3-3.
 pub const Registers = struct {
+    /// 8086: accumulator; arithmetic, logic, I/O, string, and BCD
+    /// instructions use AL or AX implicitly.
     ax: u16 = 0,
+    /// 8086: base register; can hold a base address for memory operands and
+    /// the translation table address for XLAT.
     bx: u16 = 0,
+    /// 8086: count register; LOOP and REP use CX, and CL holds variable
+    /// shift and rotate counts.
     cx: u16 = 0,
+    /// 8086: data register; pairs with AX for word multiply and divide, and
+    /// holds an indirect IN/OUT port address in DX.
     dx: u16 = 0,
+    /// 8086: source index; source offset for string operations at DS:SI.
     si: u16 = 0,
+    /// 8086: destination index; destination offset for string operations at
+    /// ES:DI.
     di: u16 = 0,
+    /// 8086: base pointer; memory references involving BP default to SS.
     bp: u16 = 0,
+    /// 8086: stack pointer; top of stack offset at SS:SP.
     sp: u16 = 0,
+    /// 8086: instruction pointer; offset of the next instruction at CS:IP.
     ip: u16 = 0,
+    /// 8086: code segment; selects the memory segment for instruction fetch.
     cs: u16 = 0,
+    /// 8086: data segment; default segment for most data references.
     ds: u16 = 0,
+    /// 8086: extra segment; destination segment for string operations.
     es: u16 = 0,
+    /// 8086: stack segment; segment for stack and BP-relative accesses.
     ss: u16 = 0,
 };
 
