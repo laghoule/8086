@@ -1,5 +1,5 @@
 //! Test-root aggregator. Module tests live beside the code they exercise; this
-//! file only imports the CPU and monitor roots.
+//! file only imports the CPU and z8086 roots.
 
 const std = @import("std");
 

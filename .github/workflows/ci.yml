@@ -97,7 +97,7 @@ jobs:
         shell: bash
         run: zig build test --summary all
 
-      - name: Build native monitor
+      - name: Build native z8086
         shell: bash
         run: zig build --summary all
 
@@ -113,20 +113,20 @@ jobs:
       matrix:
         include:
           - target: x86_64-linux-musl
-            artifact_file: monitor-x86_64-linux
-            binary: monitor
+            artifact_file: z8086-x86_64-linux
+            binary: z8086
           - target: aarch64-linux-musl
-            artifact_file: monitor-aarch64-linux
-            binary: monitor
+            artifact_file: z8086-aarch64-linux
+            binary: z8086
           - target: x86_64-windows
-            artifact_file: monitor-x86_64-windows.exe
-            binary: monitor.exe
+            artifact_file: z8086-x86_64-windows.exe
+            binary: z8086.exe
           - target: aarch64-windows
-            artifact_file: monitor-aarch64-windows.exe
-            binary: monitor.exe
+            artifact_file: z8086-aarch64-windows.exe
+            binary: z8086.exe
           - target: aarch64-macos
-            artifact_file: monitor-aarch64-macos
-            binary: monitor
+            artifact_file: z8086-aarch64-macos
+            binary: z8086
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -206,7 +206,7 @@ jobs:
       - name: Download build artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: monitor-*
+          pattern: z8086-*
           path: release
           merge-multiple: true
           digest-mismatch: error
@@ -216,17 +216,17 @@ jobs:
         run: |
           set -euo pipefail
           cd release
-          for checksum in SHA256SUMS-monitor-*; do
+          for checksum in SHA256SUMS-z8086-*; do
             sha256sum --check "$checksum"
           done
-          rm -f SHA256SUMS-monitor-*
-          chmod 0755 monitor-*
-          sha256sum monitor-* > SHA256SUMS
+          rm -f SHA256SUMS-z8086-*
+          chmod 0755 z8086-*
+          sha256sum z8086-* > SHA256SUMS
 
       - name: Attest build provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: release/monitor-*
+          subject-path: release/z8086-*
 
       - name: Publish release
         shell: bash
@@ -235,7 +235,7 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          files=(release/SHA256SUMS release/monitor-*)
+          files=(release/SHA256SUMS release/z8086-*)
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "${files[@]}" --clobber
           else

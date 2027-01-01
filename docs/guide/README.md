@@ -31,7 +31,7 @@ Build and run the monitor with:
 
 ```sh
 zig build
-./zig-out/bin/monitor
+./zig-out/bin/z8086
 ```
 
 ## Chapters
@@ -84,7 +84,7 @@ Before reading chapter 00, make sure the project builds and its tests pass:
 
 ```sh
 zig build test --summary all
-./zig-out/bin/monitor
+./zig-out/bin/z8086
 ```
 
 The first command should report a successful test run. The second should

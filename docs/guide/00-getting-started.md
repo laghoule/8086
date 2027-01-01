@@ -13,7 +13,7 @@ From the repository root:
 ```sh
 zig build
 zig build test --summary all
-./zig-out/bin/monitor
+./zig-out/bin/z8086
 ```
 
 The monitor should print:
@@ -22,7 +22,7 @@ The monitor should print:
 Hello from the Intel 8086!
 ```
 
-The executable is `zig-out/bin/monitor`. The CPU core is in `src/cpu.zig`;
+The executable is `zig-out/bin/z8086`. The CPU core is in `src/cpu.zig`;
 the monitor is a separate caller that allocates memory and performs host I/O.
 
 ## What the monitor sets up
@@ -172,7 +172,7 @@ Create a tiny binary that prints `A` through INT 10h:
 
 ```sh
 printf '\xB4\x0E\xB0\x41\xCD\x10\xF4' > /tmp/print-a.bin
-./zig-out/bin/monitor /tmp/print-a.bin
+./zig-out/bin/z8086 /tmp/print-a.bin
 ```
 
 You should see:

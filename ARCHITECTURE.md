@@ -3,7 +3,7 @@
 ## Overview
 
 The project separates the pure processor (`cpu`) from the demonstration
-program (`monitor`). The CPU module makes no system calls, performs no
+program (`z8086`). The CPU module makes no system calls, performs no
 allocation, and contains no dynamic state. The caller owns both the 1 MiB
 memory slice and the fixed 64 KiB `PortBus`; `Cpu` stores only a slice and a
 pointer to them, so `IN` and `OUT` remain deterministic without embedding or
@@ -146,15 +146,15 @@ The NMI is injected by `Cpu.request_nmi()` and wakes `HLT`.
 | `src/interrupt.zig` | interrupts, IRET, flag transfers |
 | `src/data.zig` | moves, stack, segments, LEA/LDS/LES |
 | `src/string.zig` | string instructions and repetition |
-| `src/main.zig` | monitor and INT 10h handler |
+| `src/main.zig` | z8086 front-end and INT 10h handler |
 | `src/test_harness.zig` | shared test-vector harness |
 | `src/test_coverage.zig` | shared opcode-coverage helpers |
 | `src/tests.zig` | test-root aggregator |
 
 ## Monitor loop
 
-The monitor loads a program at `1000:0000`, installs an INT 10h handler at
+The z8086 program loads a program at `1000:0000`, installs an INT 10h handler at
 `0000:0400`, and registers it in vector `00040h`. The handler accepts
-`AH=0Eh` and writes `AL` to port `00E9h`. After each step, the monitor reads
+`AH=0Eh` and writes `AL` to port `00E9h`. After each step, z8086 reads
 that port and copies the byte to its standard output. A program with no
 argument is provided to demonstrate the complete path.

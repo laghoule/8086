@@ -19,7 +19,7 @@ const output_byte_max: u64 = 1_000_000;
 
 /// 8086: INT 10h teletype, AH=0Eh.
 ///
-/// The handler compares AH with 0Eh, sends AL to the monitor's output port,
+/// The handler compares AH with 0Eh, sends AL to the z8086 output port,
 /// and returns with IRET. IRET is what makes the 8086 restore FLAGS, CS and
 /// IP atomically after an interrupt.
 const handler_bytes = [_]u8{
@@ -39,7 +39,7 @@ pub fn main(init: std.process.Init) !void {
 
     const args = try init.minimal.args.toSlice(init.arena.allocator());
     if (args.len > 2) {
-        std.debug.print("usage: monitor [program.bin]\n", .{});
+        std.debug.print("usage: z8086 [program.bin]\n", .{});
         return error.TooManyArguments;
     }
 
@@ -63,7 +63,7 @@ pub fn main(init: std.process.Init) !void {
     while (cycle_count < cycle_count_max) : (cycle_count += 1) {
         const step = state.step() catch |err| {
             std.debug.print(
-                "monitor: CPU stopped at {x:04}:{x:04}: {s}\n",
+                "z8086: CPU stopped at {x:04}:{x:04}: {s}\n",
                 .{ state.registers.cs, state.registers.ip, @errorName(err) },
             );
             return err;
@@ -71,12 +71,12 @@ pub fn main(init: std.process.Init) !void {
         work_count += @as(u64, step.work);
         flush_output(init, &state, &output_byte_count) catch |err| {
             if (err == error.OutputLimitReached) {
-                std.debug.print("monitor: output limit reached\n", .{});
+                std.debug.print("z8086: output limit reached\n", .{});
             }
             return err;
         };
         if (work_count > work_count_max) {
-            std.debug.print("monitor: work limit reached\n", .{});
+            std.debug.print("z8086: work limit reached\n", .{});
             return error.WorkLimitReached;
         }
         if (step.kind == .halted) {
@@ -84,13 +84,13 @@ pub fn main(init: std.process.Init) !void {
         }
         if (step.kind == .interrupt and step.fault) {
             std.debug.print(
-                "monitor: divide error at {x:04}:{x:04}\n",
+                "z8086: divide error at {x:04}:{x:04}\n",
                 .{ state.registers.cs, state.registers.ip },
             );
             return error.DivideError;
         }
     }
-    std.debug.print("monitor: cycle limit reached\n", .{});
+    std.debug.print("z8086: cycle limit reached\n", .{});
     return error.CycleLimitReached;
 }
 

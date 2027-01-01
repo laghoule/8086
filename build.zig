@@ -4,17 +4,17 @@ pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
 
-    const monitor_module = b.createModule(.{
+    const z8086_module = b.createModule(.{
         .root_source_file = b.path("src/main.zig"),
         .target = target,
         .optimize = optimize,
     });
 
-    const monitor = b.addExecutable(.{
-        .name = "monitor",
-        .root_module = monitor_module,
+    const z8086 = b.addExecutable(.{
+        .name = "z8086",
+        .root_module = z8086_module,
     });
-    b.installArtifact(monitor);
+    b.installArtifact(z8086);
 
     const test_module = b.createModule(.{
         .root_source_file = b.path("src/tests.zig"),

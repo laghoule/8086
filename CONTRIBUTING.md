@@ -19,7 +19,7 @@ actionlint .github/workflows/ci.yml
 ## CI and release builds
 
 `.github/workflows/ci.yml` runs the tests on Ubuntu, Windows, and macOS, then
-cross-compiles `monitor` in `ReleaseSafe` mode for Linux and Windows on both
+cross-compiles `z8086` in `ReleaseSafe` mode for Linux and Windows on both
 `x86_64` and `aarch64`, and for macOS on `aarch64` only. Linux binaries use
 the static `musl` ABI.
 
@@ -35,7 +35,7 @@ building with `ReleaseFast` must uphold the documented 1 MiB memory contract.
 
 ```sh
 sha256sum --check SHA256SUMS
-gh attestation verify monitor-x86_64-linux --repo <owner>/<repo>
+gh attestation verify z8086-x86_64-linux --repo <owner>/<repo>
 ```
 
 ## Agent conventions
